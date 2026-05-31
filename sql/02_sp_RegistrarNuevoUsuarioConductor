@@ -1,0 +1,52 @@
+/****** Object:  StoredProcedure [dbo].[spRegistrarNuevoUsuarioConductor]    Script Date: 31/5/2026 14:54:00 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+ALTER PROCEDURE [dbo].[spRegistrarNuevoUsuarioConductor]
+     @inNombreCompleto  NVARCHAR(150)
+    ,@inCorreo          NVARCHAR(100)
+    ,@inContrasena      NVARCHAR(255)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- =========================================================
+    -- VALIDACIONES PREVIAS
+    -- =========================================================
+    IF EXISTS (SELECT 1 FROM dbo.UsuariosConductores WHERE CorreoElectronico = @inCorreo)
+    BEGIN
+        RAISERROR('El correo electronico ya se encuentra registrado.', 16, 1);
+        RETURN;
+    END
+
+    -- =========================================================
+    -- TRANSACCION: registro de usuario
+    -- =========================================================
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+            INSERT INTO dbo.UsuariosConductores (
+                 NombreCompleto
+                ,CorreoElectronico
+                ,ContrasenaEncriptada
+                ,FechaRegistro
+            )
+            VALUES (
+                 @inNombreCompleto
+                ,@inCorreo
+                ,@inContrasena
+                ,GETDATE()
+            );
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        -- Lanzar el error para que la API lo capture y devuelva un 500
+        DECLARE @ErrorMessage NVARCHAR(4000) = ERROR_MESSAGE();
+        RAISERROR(@ErrorMessage, 16, 1);
+    END CATCH
+END
