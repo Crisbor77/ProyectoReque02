@@ -1,0 +1,9 @@
+namespace Proyecto02RequeBackendAPI.Models.DTOs
+{
+	public class ConductorDTO
+	{
+		public string Nombre { get; set; }
+		public string Correo { get; set; }
+		public string Contrasena { get; set; }
+	}
+}
