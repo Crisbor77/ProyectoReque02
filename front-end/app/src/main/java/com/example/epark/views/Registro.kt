@@ -175,27 +175,6 @@ fun RegistroScreen(navController: NavController) {
                     .padding(top = 12.dp)
                     .align(Alignment.CenterHorizontally)
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Enlace para volver al Login
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(text = "¿Ya tienes cuenta? ", fontSize = 14.sp, color = Color.Gray)
-                TextButton(onClick = { navController.navigate("login") }) {
-                    Text(
-                        text = "Inicia Sesión",
-                        fontSize = 14.sp,
-                        color = Color(0xFF1976D2),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(40.dp))
         }
     }
 }
