@@ -12,6 +12,7 @@ builder.Services.AddOpenApi();
 // Se agregan los repositorios
 builder.Services.AddScoped<ConexionAzure>();
 builder.Services.AddScoped<ConductorRepository>();
+builder.Services.AddScoped<VehiculoRepository>();
 
 var app = builder.Build();
 

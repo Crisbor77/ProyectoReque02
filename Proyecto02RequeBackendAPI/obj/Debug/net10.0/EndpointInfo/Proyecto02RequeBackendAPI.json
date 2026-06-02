@@ -45,6 +45,38 @@
         }
       }
     },
+    "/api/Vehiculos/registrar": {
+      "post": {
+        "tags": [
+          "Vehiculos"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehiculoDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehiculoDTO"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehiculoDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/WeatherForecast": {
       "get": {
         "tags": [
@@ -101,6 +133,28 @@
           }
         }
       },
+      "VehiculoDTO": {
+        "type": "object",
+        "properties": {
+          "numeroPlaca": {
+            "type": "string"
+          },
+          "marcaVehiculo": {
+            "type": "string"
+          },
+          "modeloVehiculo": {
+            "type": "string"
+          },
+          "usuarioConductorId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "WeatherForecast": {
         "type": "object",
         "properties": {
@@ -137,6 +191,9 @@
   "tags": [
     {
       "name": "Conductores"
+    },
+    {
+      "name": "Vehiculos"
     },
     {
       "name": "WeatherForecast"

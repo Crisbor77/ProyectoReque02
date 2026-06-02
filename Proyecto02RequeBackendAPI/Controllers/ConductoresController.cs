@@ -20,12 +20,39 @@ namespace Proyecto02RequeBackendAPI.Controllers
         {
             try
             {
-                _repository.RegistrarConductor(nuevo.Nombre, nuevo.Correo, nuevo.Contrasena);
+                _repository.RegistrarConductor(nuevo.Nombre,nuevo.Apellido1,nuevo.Apellido2,nuevo.Cedula,nuevo.Correo,nuevo.Contrasena);
                 return Ok(new { Mensaje = "Registrado correctamente" });
             }
             catch (Exception ex)
             {
                 return BadRequest(new { Error = ex.Message });
+            }
+        }
+
+        [HttpPost("login")]
+        public IActionResult Login([FromBody] ConductorLoginDTO login)
+        {
+            try
+            {
+                var usuario =
+                    _repository.Login(login.Correo, login.Contrasena);
+
+                if (usuario == null)
+                {
+                    return Unauthorized(new
+                    {
+                        Mensaje = "Correo o contraseña incorrectos"
+                    });
+                }
+
+                return Ok(usuario);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    Error = ex.Message
+                });
             }
         }
     }
