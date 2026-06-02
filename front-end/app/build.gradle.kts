@@ -5,16 +5,13 @@ plugins {
 
 android {
     namespace = "com.example.epark"
-    compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
-    }
+    // Actualizamos a 36 para cumplir con los requisitos de las nuevas librerías
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.epark"
         minSdk = 25
-        targetSdk = 36
+        targetSdk = 36 // También subimos el target a 36
         versionCode = 1
         versionName = "1.0"
 
@@ -48,6 +45,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.navigation.compose)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
