@@ -21,8 +21,13 @@ import androidx.navigation.compose.rememberNavController
  * @return 0 si no existe, 1 si es conductor, 2 si es admin.
  */
 fun existUser(email: String, password: String): Int {
-    // TODO consultar en la base de datos si la combinacion del email y el password existen en la base de datos, en caso que sea asi no retornar 0, si existe obtener su rol y asi retornar 1 o 2
-    return 0 
+    // Lógica de prueba solicitada
+    if (email == "hola@123" && password == "1234") {
+        return 2 // Admin
+    } else if (email.isNotEmpty() && password.isNotEmpty()) {
+        return 1 // Conductor
+    }
+    return 0 // No existe o campos vacíos
 }
 
 @Composable
@@ -119,16 +124,16 @@ fun LogInScreen(navController: NavController) {
                             
                             when (userType) {
                                 1 -> {
-                                    // Navegar a Main Conductor (cuando se cree la ruta)
-                                    // navController.navigate("main_conductor")
+                                    // Navegar a Main Conductor
+                                    navController.navigate("main_conductor")
                                 }
                                 2 -> {
-                                    // Navegar a Main Admin (cuando se cree la ruta)
-                                    // navController.navigate("main_admin")
+                                    // Navegar a Main Admin
+                                    navController.navigate("main_admin")
                                 }
                                 else -> {
                                     // Aquí podrías mostrar un mensaje de error: "Usuario no existe"
-                                    println("Usuario no encontrado")
+                                    println("Usuario no encontrado o campos vacíos")
                                 }
                             }
                         },
