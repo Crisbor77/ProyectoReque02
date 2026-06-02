@@ -21,8 +21,7 @@ import androidx.navigation.compose.rememberNavController
  * @return 0 si no existe, 1 si es conductor, 2 si es admin.
  */
 fun existUser(email: String, password: String): Int {
-    // Por ahora retorna 0 (no existe) por defecto. 
-    // Aquí irá la lógica de consulta al backend próximamente.
+    // TODO consultar en la base de datos si la combinacion del email y el password existen en la base de datos, en caso que sea asi no retornar 0, si existe obtener su rol y asi retornar 1 o 2
     return 0 
 }
 
