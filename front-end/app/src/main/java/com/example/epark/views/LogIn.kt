@@ -16,6 +16,16 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 
+/**
+ * Función para verificar la existencia del usuario.
+ * @return 0 si no existe, 1 si es conductor, 2 si es admin.
+ */
+fun existUser(email: String, password: String): Int {
+    // Por ahora retorna 0 (no existe) por defecto. 
+    // Aquí irá la lógica de consulta al backend próximamente.
+    return 0 
+}
+
 @Composable
 fun LogInScreen(navController: NavController) {
     // Estados para capturar las entradas
@@ -106,8 +116,22 @@ fun LogInScreen(navController: NavController) {
                     // Botón Ingresar
                     Button(
                         onClick = { 
-                            // Aquí podrás usar las variables 'email' y 'password' para el backend
-                            println("Login con: $email") 
+                            val userType = existUser(email, password)
+                            
+                            when (userType) {
+                                1 -> {
+                                    // Navegar a Main Conductor (cuando se cree la ruta)
+                                    // navController.navigate("main_conductor")
+                                }
+                                2 -> {
+                                    // Navegar a Main Admin (cuando se cree la ruta)
+                                    // navController.navigate("main_admin")
+                                }
+                                else -> {
+                                    // Aquí podrías mostrar un mensaje de error: "Usuario no existe"
+                                    println("Usuario no encontrado")
+                                }
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
