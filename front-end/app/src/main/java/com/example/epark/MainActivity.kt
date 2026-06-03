@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.epark.ui.theme.EParkTheme
 import com.example.epark.views.LogInScreen
 import com.example.epark.views.MainConductorScreen
@@ -46,12 +48,15 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         composable("registro") {
             RegistroScreen(navController = navController)
         }
-        composable("main_conductor") {
-            MainConductorScreen(navController = navController)
+        // Ruta con parámetro para pasar el usuario
+        composable(
+            route = "main_conductor/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getString("userId") ?: ""
+            MainConductorScreen(navController = navController, userId = userId)
         }
-        // La pantalla de admin se agregará próximamente
         composable("main_admin") {
-            // Placeholder simple por ahora
             androidx.compose.material3.Text("Pantalla de Admin (Próximamente)")
         }
     }

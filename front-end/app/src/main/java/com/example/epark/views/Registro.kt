@@ -129,7 +129,7 @@ fun RegistroScreen(navController: NavController) {
                 value = idNumber,
                 onValueChange = { idNumber = it },
                 placeholder = "1-234-567",
-                helperText = "Debe incluir los 0s para completar 9 dígitos"
+                helperText = "Debe incluir los 0"
             )
 
             // Correo Electrónico
