@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
@@ -25,24 +25,23 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 
 @Composable
-fun MainConductorScreen(navController: NavController, userName: String) {
+fun MainConductorScreen(navController: NavController, userId: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.White)
     ) {
-        // Cabecera Azul (Se quita el saludo "Hola, usuario" por solicitud)
+        // --- CABECERA AZUL ---
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF3B66FF))
-                .padding(top = 48.dp, bottom = 24.dp, start = 24.dp, end = 24.dp)
+                .padding(top = 40.dp, bottom = 32.dp, start = 24.dp, end = 24.dp)
         ) {
             Column {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.End
                 ) {
                     IconButton(onClick = { 
                         navController.navigate("login") {
@@ -58,66 +57,76 @@ fun MainConductorScreen(navController: NavController, userName: String) {
                     }
                 }
                 
+                // Texto de pregunta (Se removió el "Hola" según solicitud)
                 Text(
                     text = "¿donde deseas parquear hoy?",
                     color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 16.sp
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Medium
                 )
+                
                 Spacer(modifier = Modifier.height(24.dp))
+                
+                // Botón + Parquear
                 Button(
-                    onClick = { /* Lógica para parquear */ },
+                    onClick = { /* Lógica para iniciar parqueo con ID: $userId */ },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
+                        .height(60.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
                 ) {
-                    Text(text = "+ Parquear", color = Color(0xFF3B66FF), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "+ Parquear", 
+                        color = Color(0xFF3B66FF), 
+                        fontSize = 20.sp, 
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
 
+        // --- CUERPO ---
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(24.dp)
         ) {
-            // Sección Sesión Activa (Debería usar el userName/userId para la consulta)
+            // Card de Sesión Activa
             ActiveSessionCard()
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
             // Grid de Multas e Historial
             Row(modifier = Modifier.fillMaxWidth()) {
                 MenuCard(
                     title = "Multas",
-                    subtitle = "", // Sin texto de pendientes por solicitud
+                    subtitle = "", 
                     icon = Icons.Default.Warning,
                     iconColor = Color(0xFFFF5252),
-                    modifier = Modifier.weight(1f),
-                    onClick = { /* Ver multas */ }
+                    modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 MenuCard(
                     title = "Historial",
                     subtitle = "Ver sesiones",
-                    icon = Icons.Default.History,
+                    icon = Icons.AutoMirrored.Filled.List, // Icono corregido para evitar errores
                     iconColor = Color(0xFF42A5F5),
-                    modifier = Modifier.weight(1f),
-                    onClick = { /* Ver historial */ }
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(40.dp))
 
             // Sección Mi Cuenta
             Text(
                 text = "Mi cuenta",
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Black
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             ProfileItem()
         }
     }
@@ -133,7 +142,12 @@ fun ActiveSessionCard() {
         colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text(text = "Sesión Activa", color = Color(0xFF4CAF50), fontWeight = FontWeight.SemiBold)
+            Text(
+                text = "Sesión Activa", 
+                color = Color(0xFF4CAF50), 
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp
+            )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -142,54 +156,45 @@ fun ActiveSessionCard() {
                 Text(
                     text = "00:00:00",
                     color = Color(0xFF4CAF50),
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
                 Button(
                     onClick = { /* Ver detalles */ },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("Ver detalles", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
             Text(
                 text = "Espacio #1234 - Zona Centro",
-                color = Color(0xFF4CAF50).copy(alpha = 0.8f),
-                modifier = Modifier.padding(top = 8.dp)
+                color = Color(0xFF4CAF50).copy(alpha = 0.7f),
+                modifier = Modifier.padding(top = 8.dp),
+                fontSize = 14.sp
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MenuCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    iconColor: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
+fun MenuCard(title: String, subtitle: String, icon: ImageVector, iconColor: Color, modifier: Modifier = Modifier) {
     Card(
-        modifier = modifier.height(140.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F9FA)),
-        onClick = onClick
+        modifier = modifier.height(130.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F9FA))
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.Center) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .background(iconColor.copy(alpha = 0.1f), CircleShape),
+                    .size(45.dp)
+                    .background(iconColor.copy(alpha = 0.15f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = iconColor)
+                Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Text(text = title, fontWeight = FontWeight.Bold, color = Color.Black)
+            Text(text = title, fontWeight = FontWeight.Bold, color = Color.Black, fontSize = 16.sp)
             if (subtitle.isNotEmpty()) {
                 Text(text = subtitle, fontSize = 12.sp, color = Color.Gray)
             }
@@ -210,16 +215,16 @@ fun ProfileItem() {
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .background(Color.LightGray.copy(alpha = 0.3f), CircleShape),
+                    .size(50.dp)
+                    .background(Color.LightGray.copy(alpha = 0.2f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Person, contentDescription = null, tint = Color.Gray)
+                Icon(Icons.Default.Person, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(28.dp))
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Mi perfil", fontWeight = FontWeight.Bold, color = Color.Black)
-                Text(text = "Datos y vehículos", fontSize = 12.sp, color = Color.Gray)
+                Text(text = "Mi perfil", fontWeight = FontWeight.Bold, color = Color.Black, fontSize = 16.sp)
+                Text(text = "Datos y vehículos", fontSize = 13.sp, color = Color.Gray)
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color.Gray)
         }
@@ -229,5 +234,5 @@ fun ProfileItem() {
 @Preview(showBackground = true)
 @Composable
 fun MainConductorPreview() {
-    MainConductorScreen(navController = rememberNavController(), userName = "Usuario")
+    MainConductorScreen(navController = rememberNavController(), userId = "USER_123")
 }

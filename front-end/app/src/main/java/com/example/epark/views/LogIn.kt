@@ -17,29 +17,33 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 
 /**
- * Función para verificar la existencia del usuario.
- * @return 0 si no existe, 1 si es conductor, 2 si es admin.
+ * Respuesta simulada que recibirás del backend
  */
-fun existUser(email: String, password: String): Int {
-    // Lógica de prueba solicitada
-    if (email == "hola@123" && password == "1234") {
-        return 2 // Admin
+data class AuthResponse(val type: Int, val id: String)
+
+/**
+ * Función para verificar la existencia del usuario.
+ * Retorna un objeto con el tipo de usuario y su ID único.
+ */
+fun existUser(email: String, password: String): AuthResponse {
+    return if (email == "hola@123" && password == "1234") {
+        AuthResponse(2, "ADMIN_001") // Admin con ID de prueba
     } else if (email.isNotEmpty() && password.isNotEmpty()) {
-        return 1 // Conductor
+        AuthResponse(1, "USER_789") // Conductor con ID de prueba
+    } else {
+        AuthResponse(0, "")
     }
-    return 0 // No existe o campos vacíos
 }
 
 @Composable
 fun LogInScreen(navController: NavController) {
-    // Estados para capturar las entradas
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF3B66FF)), // Fondo azul vibrante de la imagen
+            .background(Color(0xFF3B66FF)),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -48,7 +52,6 @@ fun LogInScreen(navController: NavController) {
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
         ) {
-            // Encabezado
             Text(
                 text = "epark",
                 color = Color.White,
@@ -62,7 +65,6 @@ fun LogInScreen(navController: NavController) {
                 modifier = Modifier.padding(bottom = 40.dp)
             )
 
-            // Contenedor blanco (Card)
             Card(
                 shape = RoundedCornerShape(32.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -80,66 +82,39 @@ fun LogInScreen(navController: NavController) {
                         modifier = Modifier.padding(bottom = 20.dp)
                     )
 
-                    // Campo Correo
                     Text(text = "Correo electrónico", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.Black)
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
                         placeholder = { Text("ejemplo@gmail.com", color = Color.LightGray) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedBorderColor = Color(0xFFE0E0E0),
-                            focusedBorderColor = Color(0xFF3B66FF)
-                        )
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        shape = RoundedCornerShape(12.dp)
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Campo Contraseña
                     Text(text = "Contraseña", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.Black)
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
                         placeholder = { Text("**********", color = Color.LightGray) },
                         visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedBorderColor = Color(0xFFE0E0E0),
-                            focusedBorderColor = Color(0xFF3B66FF)
-                        )
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        shape = RoundedCornerShape(12.dp)
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Botón Ingresar
                     Button(
                         onClick = { 
-                            val userType = existUser(email, password)
-                            
-                            when (userType) {
-                                1 -> {
-                                    // Navegar a Main Conductor
-                                    navController.navigate("main_conductor")
-                                }
-                                2 -> {
-                                    // Navegar a Main Admin
-                                    navController.navigate("main_admin")
-                                }
-                                else -> {
-                                    // Aquí podrías mostrar un mensaje de error: "Usuario no existe"
-                                    println("Usuario no encontrado o campos vacíos")
-                                }
+                            val auth = existUser(email, password)
+                            when (auth.type) {
+                                1 -> navController.navigate("main_conductor/${auth.id}")
+                                2 -> navController.navigate("main_admin")
+                                else -> println("Error: Usuario no encontrado")
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -148,19 +123,13 @@ fun LogInScreen(navController: NavController) {
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Registro
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(text = "¿No tienes cuenta? ", fontSize = 13.sp, color = Color.Gray)
                         TextButton(onClick = { navController.navigate("registro") }) {
-                            Text(
-                                text = "Registrate", 
-                                fontSize = 13.sp, 
-                                color = Color(0xFF1976D2), 
-                                fontWeight = FontWeight.Bold
-                            )
+                            Text(text = "Registrate", fontSize = 13.sp, color = Color(0xFF1976D2), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
