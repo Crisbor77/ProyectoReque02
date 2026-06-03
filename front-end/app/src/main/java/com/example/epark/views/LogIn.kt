@@ -16,20 +16,13 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 
-/**
- * Respuesta simulada que recibirás del backend
- */
 data class AuthResponse(val type: Int, val id: String)
 
-/**
- * Función para verificar la existencia del usuario.
- * Retorna un objeto con el tipo de usuario y su ID único.
- */
 fun existUser(email: String, password: String): AuthResponse {
     return if (email == "hola@123" && password == "1234") {
-        AuthResponse(2, "ADMIN_001") // Admin con ID de prueba
+        AuthResponse(2, "ADMIN_001")
     } else if (email.isNotEmpty() && password.isNotEmpty()) {
-        AuthResponse(1, "USER_789") // Conductor con ID de prueba
+        AuthResponse(1, "USER_789")
     } else {
         AuthResponse(0, "")
     }
@@ -39,6 +32,21 @@ fun existUser(email: String, password: String): AuthResponse {
 fun LogInScreen(navController: NavController) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var showIdError by remember { mutableStateOf(false) }
+
+    // --- OVERLAY DE ERROR ---
+    if (showIdError) {
+        AlertDialog(
+            onDismissRequest = { showIdError = false },
+            confirmButton = {
+                TextButton(onClick = { showIdError = false }) {
+                    Text("Reintentar", fontWeight = FontWeight.Bold)
+                }
+            },
+            title = { Text("Error de Acceso") },
+            text = { Text("El correo o la contraseña son incorrectos. Por favor, verifique sus datos.") }
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -48,39 +56,18 @@ fun LogInScreen(navController: NavController) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
         ) {
-            Text(
-                text = "epark",
-                color = Color.White,
-                fontSize = 42.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = "Sistema de Parqueo Inteligente",
-                color = Color.White,
-                fontSize = 16.sp,
-                modifier = Modifier.padding(bottom = 40.dp)
-            )
+            Text(text = "epark", color = Color.White, fontSize = 42.sp, fontWeight = FontWeight.ExtraBold)
+            Text(text = "Sistema de Parqueo Inteligente", color = Color.White, fontSize = 16.sp, modifier = Modifier.padding(bottom = 40.dp))
 
             Card(
                 shape = RoundedCornerShape(32.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(28.dp),
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    Text(
-                        text = "Iniciar Sesión",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black,
-                        modifier = Modifier.padding(bottom = 20.dp)
-                    )
+                Column(modifier = Modifier.padding(28.dp), horizontalAlignment = Alignment.Start) {
+                    Text(text = "Iniciar Sesión", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.Black, modifier = Modifier.padding(bottom = 20.dp))
 
                     Text(text = "Correo electrónico", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.Black)
                     OutlinedTextField(
@@ -111,7 +98,7 @@ fun LogInScreen(navController: NavController) {
                             when (auth.type) {
                                 1 -> navController.navigate("main_conductor/${auth.id}")
                                 2 -> navController.navigate("main_admin")
-                                else -> println("Error: Usuario no encontrado")
+                                else -> showIdError = true
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -123,10 +110,7 @@ fun LogInScreen(navController: NavController) {
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         Text(text = "¿No tienes cuenta? ", fontSize = 13.sp, color = Color.Gray)
                         TextButton(onClick = { navController.navigate("registro") }) {
                             Text(text = "Registrate", fontSize = 13.sp, color = Color(0xFF1976D2), fontWeight = FontWeight.Bold)
