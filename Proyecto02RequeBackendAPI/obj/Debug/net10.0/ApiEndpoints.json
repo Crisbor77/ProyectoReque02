@@ -1,6 +1,22 @@
 [
   {
     "ContainingType": "Proyecto02RequeBackendAPI.Controllers.ConductoresController",
+    "Method": "Login",
+    "RelativePath": "api/Conductores/login",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "login",
+        "Type": "Proyecto02RequeBackendAPI.Models.DTOs.ConductorLoginDTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.ConductoresController",
     "Method": "Registrar",
     "RelativePath": "api/Conductores/registrar",
     "HttpMethod": "POST",
@@ -10,6 +26,182 @@
       {
         "Name": "nuevo",
         "Type": "Proyecto02RequeBackendAPI.Models.DTOs.ConductorDTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.MultasController",
+    "Method": "MarcarPagada",
+    "RelativePath": "api/Multas/pagar/{multaId}",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "multaId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.MultasController",
+    "Method": "Registrar",
+    "RelativePath": "api/Multas/registrar",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "nueva",
+        "Type": "Proyecto02RequeBackendAPI.Models.DTOs.MultaDTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.MultasController",
+    "Method": "ObtenerMultas",
+    "RelativePath": "api/Multas/usuario/{usuarioConductorId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "usuarioConductorId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.PagosController",
+    "Method": "ObtenerHistorial",
+    "RelativePath": "api/Pagos/historial/{usuarioConductorId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "usuarioConductorId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.PagosController",
+    "Method": "RealizarPago",
+    "RelativePath": "api/Pagos/realizar",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "pago",
+        "Type": "Proyecto02RequeBackendAPI.Models.DTOs.PagoDTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.ReportesController",
+    "Method": "ObtenerResumen",
+    "RelativePath": "api/Reportes/resumen",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "filtro",
+        "Type": "Proyecto02RequeBackendAPI.Models.DTOs.ReporteFiltroDTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.ReportesController",
+    "Method": "ObtenerPorZonas",
+    "RelativePath": "api/Reportes/zonas",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "filtro",
+        "Type": "Proyecto02RequeBackendAPI.Models.DTOs.ReporteFiltroDTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.SesionesController",
+    "Method": "ObtenerActiva",
+    "RelativePath": "api/Sesiones/activa/{usuarioConductorId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "usuarioConductorId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.SesionesController",
+    "Method": "Finalizar",
+    "RelativePath": "api/Sesiones/finalizar/{sesionId}",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "sesionId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.SesionesController",
+    "Method": "ObtenerHistorial",
+    "RelativePath": "api/Sesiones/historial/{usuarioConductorId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "usuarioConductorId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.SesionesController",
+    "Method": "Iniciar",
+    "RelativePath": "api/Sesiones/iniciar",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "nueva",
+        "Type": "Proyecto02RequeBackendAPI.Models.DTOs.SesionDTO",
         "IsRequired": true
       }
     ],
@@ -26,6 +218,91 @@
       {
         "Name": "nuevo",
         "Type": "Proyecto02RequeBackendAPI.Models.DTOs.VehiculoDTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.VehiculosController",
+    "Method": "ObtenerVehiculos",
+    "RelativePath": "api/Vehiculos/usuario/{id}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.ZonasController",
+    "Method": "Desactivar",
+    "RelativePath": "api/Zonas/desactivar/{zonaId}",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "zonaId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.ZonasController",
+    "Method": "ObtenerZonas",
+    "RelativePath": "api/Zonas/municipalidad/{administradorId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "administradorId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.ZonasController",
+    "Method": "Registrar",
+    "RelativePath": "api/Zonas/registrar",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "nueva",
+        "Type": "Proyecto02RequeBackendAPI.Models.DTOs.ZonaDTO",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "Proyecto02RequeBackendAPI.Controllers.ZonasController",
+    "Method": "ActualizarTarifa",
+    "RelativePath": "api/Zonas/tarifa/{zonaId}",
+    "HttpMethod": "PUT",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "zonaId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      },
+      {
+        "Name": "nuevaTarifa",
+        "Type": "System.Decimal",
         "IsRequired": true
       }
     ],

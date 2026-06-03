@@ -3,13 +3,24 @@ using Proyecto02RequeBackendAPI.Data.Repositorios;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddControllers();
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapibuilder.Services.AddOpenApi();
-builder.Services.AddOpenApi();
+// Swagger
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
-// Se agregan los repositorios
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PermitirTodo", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+// Repositorios
 builder.Services.AddScoped<ConexionAzure>();
 builder.Services.AddScoped<ConductorRepository>();
 builder.Services.AddScoped<VehiculoRepository>();
@@ -21,12 +32,13 @@ builder.Services.AddScoped<ReporteRepository>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
+app.UseCors("PermitirTodo");
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();

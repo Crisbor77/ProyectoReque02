@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Proyecto02RequeBackendAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bbfd047f70c3c3d983bd2a40c077cd62b8e66e0a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d967f2a5f04d6225137d5a7d675124b95892ed4f")]
 [assembly: System.Reflection.AssemblyProductAttribute("Proyecto02RequeBackendAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Proyecto02RequeBackendAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
