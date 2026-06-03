@@ -13,6 +13,11 @@ builder.Services.AddOpenApi();
 builder.Services.AddScoped<ConexionAzure>();
 builder.Services.AddScoped<ConductorRepository>();
 builder.Services.AddScoped<VehiculoRepository>();
+builder.Services.AddScoped<ZonaRepository>();
+builder.Services.AddScoped<SesionRepository>();
+builder.Services.AddScoped<MultaRepository>();
+builder.Services.AddScoped<PagoRepository>();
+builder.Services.AddScoped<ReporteRepository>();
 
 var app = builder.Build();
 
