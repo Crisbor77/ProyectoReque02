@@ -15,18 +15,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-
-data class AuthResponse(val type: Int, val id: String)
-
-fun existUser(email: String, password: String): AuthResponse {
-    return if (email == "hola@123" && password == "1234") {
-        AuthResponse(2, "ADMIN_001")
-    } else if (email.isNotEmpty() && password.isNotEmpty()) {
-        AuthResponse(1, "USER_789")
-    } else {
-        AuthResponse(0, "")
-    }
-}
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.ConductorLoginDTO
+import android.util.Log
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 @Composable
 fun LogInScreen(navController: NavController) {
@@ -34,7 +33,8 @@ fun LogInScreen(navController: NavController) {
     var password by remember { mutableStateOf("") }
     var showIdError by remember { mutableStateOf(false) }
 
-    // --- OVERLAY DE ERROR ---
+    val scope = rememberCoroutineScope()
+
     if (showIdError) {
         AlertDialog(
             onDismissRequest = { showIdError = false },
@@ -93,19 +93,60 @@ fun LogInScreen(navController: NavController) {
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Button(
-                        onClick = { 
-                            val auth = existUser(email, password)
-                            when (auth.type) {
-                                1 -> navController.navigate("main_conductor/${auth.id}")
-                                2 -> navController.navigate("main_admin")
-                                else -> showIdError = true
+                        onClick = {
+                            // Validación básica antes de intentar conectar
+                            if (email.isBlank() || password.isBlank()) {
+                                showIdError = true
+                                return@Button
+                            }
+
+                            scope.launch(Dispatchers.IO) {
+                                try {
+                                    // Preparamos el objeto para enviar
+                                    val request = ConductorLoginDTO(email.trim(), password.trim())
+
+                                    // Intentamos la llamada a la API
+                                    val response = RetrofitClient.apiService.login(request)
+
+                                    if (response.isSuccessful) {
+                                        val conductorLogueado = response.body()
+                                        Log.d("API_DEBUG", "Login exitoso. Usuario: $conductorLogueado")
+
+                                        // Si es éxito, navegamos en el hilo principal
+                                        launch(Dispatchers.Main) {
+                                            navController.navigate("main_conductor/1")
+                                        }
+                                    } else {
+                                        // Si el servidor responde pero hay error (ej. 401 Unauthorized)
+                                        val errorBody = response.errorBody()?.string()
+                                        Log.e("API_DEBUG", "Error del servidor: Código ${response.code()}, Detalle: $errorBody")
+
+                                        launch(Dispatchers.Main) {
+                                            showIdError = true
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    // Aquí capturamos fallos de red (ej. Connection Refused, Timeout)
+                                    Log.e("API_DEBUG", "Fallo de conexión o parseo: ${e.message}", e)
+
+                                    launch(Dispatchers.Main) {
+                                        showIdError = true
+                                    }
+                                }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(text = "Ingresar", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(
+                            text = "Ingresar",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(20.dp))
