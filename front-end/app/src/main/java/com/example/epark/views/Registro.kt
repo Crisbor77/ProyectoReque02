@@ -1,5 +1,6 @@
 package com.example.epark.views
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,19 +16,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.ConductorDTO
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 // --- FUNCIONES DE LÓGICA ---
-
 fun validateData(name: String, ln1: String, ln2: String, id: String, email: String, pass: String): Boolean {
     val isNameValid = name.trim().isNotEmpty() && ln1.trim().isNotEmpty() && ln2.trim().isNotEmpty()
     val isIdValid = id.trim().length == 9
     val isEmailValid = email.contains("@") && email.substringBefore("@").isNotEmpty() && email.substringAfter("@").isNotEmpty()
-    
+
     val hasUpper = pass.any { it.isUpperCase() }
     val hasLower = pass.any { it.isLowerCase() }
     val hasDigit = pass.any { it.isDigit() }
@@ -49,7 +51,8 @@ fun RegistroScreen(navController: NavController) {
 
     var showSuccessDialog by remember { mutableStateOf(false) }
     var showErrorDialog by remember { mutableStateOf(false) }
-    
+
+    val scope = rememberCoroutineScope() // ESENCIAL PARA LA API
     val scrollState = rememberScrollState()
 
     // --- OVERLAY DE ÉXITO ---
@@ -63,7 +66,7 @@ fun RegistroScreen(navController: NavController) {
                 }) { Text("Aceptar", fontWeight = FontWeight.Bold) }
             },
             title = { Text("Registro Exitoso") },
-            text = { Text("Se ha enviado un correo de verificación a $email.") }
+            text = { Text("Cuenta creada correctamente.") }
         )
     }
 
@@ -74,8 +77,8 @@ fun RegistroScreen(navController: NavController) {
             confirmButton = {
                 TextButton(onClick = { showErrorDialog = false }) { Text("Reintentar") }
             },
-            title = { Text("Datos Incorrectos") },
-            text = { Text("Por favor revise que todos los campos cumplan con los requisitos (Cédula de 9 dígitos y contraseña segura).") }
+            title = { Text("Error de Registro") },
+            text = { Text("No se pudo completar el registro. Verifica los datos o el correo.") }
         )
     }
 
@@ -103,7 +106,23 @@ fun RegistroScreen(navController: NavController) {
             Button(
                 onClick = {
                     if (validateData(name, lastName1, lastName2, idNumber, email, password)) {
-                        showSuccessDialog = true
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                val nuevoConductor = ConductorDTO(name, lastName1, lastName2, idNumber, email, password)
+                                val response = RetrofitClient.apiService.registrar(nuevoConductor)
+
+                                if (response.isSuccessful) {
+                                    launch(Dispatchers.Main) { showSuccessDialog = true }
+                                } else {
+                                    val errorMsg = response.errorBody()?.string()
+                                    Log.e("REGISTRO_DEBUG", "Error servidor: ${response.code()}, $errorMsg")
+                                    launch(Dispatchers.Main) { showErrorDialog = true }
+                                }
+                            } catch (e: Exception) {
+                                Log.e("REGISTRO_DEBUG", "Error conexión: ${e.message}")
+                                launch(Dispatchers.Main) { showErrorDialog = true }
+                            }
+                        }
                     } else {
                         showErrorDialog = true
                     }
@@ -137,10 +156,4 @@ fun RegisterField(label: String, value: String, onValueChange: (String) -> Unit,
             Text(text = helperText, fontSize = 11.sp, color = Color.Gray, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun RegistroScreenPreview() {
-    RegistroScreen(navController = rememberNavController())
 }
