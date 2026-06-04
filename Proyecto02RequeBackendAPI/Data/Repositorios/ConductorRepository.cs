@@ -47,6 +47,7 @@ namespace Proyecto02RequeBackendAPI.Data.Repositorios
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
 
+                    Console.WriteLine($"Correo: {correo}, Contrasena: {contrasena}");
                     cmd.Parameters.AddWithValue("@inCorreo", correo);
                     cmd.Parameters.AddWithValue("@inContrasena", contrasena);
 
@@ -66,6 +67,9 @@ namespace Proyecto02RequeBackendAPI.Data.Repositorios
 
                                 CorreoElectronico =
         reader["CorreoElectronico"].ToString(),
+
+                                Cedula = 
+        reader["Cedula"].ToString(),
 
                                 Rol =
         reader["Rol"].ToString()

@@ -134,3 +134,7 @@ C:\Users\Reyne\source\repos\ProyectoReque02\Proyecto02RequeBackendAPI\obj\Debug\
 C:\Users\Reyne\source\repos\ProyectoReque02\Proyecto02RequeBackendAPI\bin\Debug\net10.0\Swashbuckle.AspNetCore.Swagger.dll
 C:\Users\Reyne\source\repos\ProyectoReque02\Proyecto02RequeBackendAPI\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerGen.dll
 C:\Users\Reyne\source\repos\ProyectoReque02\Proyecto02RequeBackendAPI\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\CODIGOS_VISUAL_STUDIO\Proyecto02RequeBackendAPI\Proyecto02RequeBackendAPI\bin\Debug\net10.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\CODIGOS_VISUAL_STUDIO\Proyecto02RequeBackendAPI\Proyecto02RequeBackendAPI\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\CODIGOS_VISUAL_STUDIO\Proyecto02RequeBackendAPI\Proyecto02RequeBackendAPI\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\CODIGOS_VISUAL_STUDIO\Proyecto02RequeBackendAPI\Proyecto02RequeBackendAPI\obj\Debug\net10.0\Proyecto02RequeBackendAPI.sourcelink.json
