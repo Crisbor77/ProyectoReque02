@@ -114,7 +114,7 @@ fun MainConductorScreen(navController: NavController, userId: Int) {
                     icon = Icons.AutoMirrored.Filled.List, 
                     iconColor = Color(0xFF42A5F5),
                     modifier = Modifier.weight(1f),
-                    onClick = { /* Navegar a Historial */ }
+                    onClick = { navController.navigate("history/$userId") }
                 )
             }
 
@@ -169,9 +169,9 @@ fun ActiveSessionCard(navController: NavController, userId: Int) {
 
 @Composable
 fun MenuCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
+    title: String, 
+    subtitle: String, 
+    icon: ImageVector, 
     iconColor: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {}

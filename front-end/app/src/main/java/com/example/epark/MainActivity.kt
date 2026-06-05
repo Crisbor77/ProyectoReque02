@@ -139,6 +139,15 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             FinesScreen(navController = navController, userId = userId)
         }
 
+        // Nueva ruta para ver historial
+        composable(
+            route = "history/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            HistoryScreen(navController = navController, userId = userId)
+        }
+
         composable("main_admin") {
             androidx.compose.material3.Text("Pantalla de Admin (Próximamente)")
         }
