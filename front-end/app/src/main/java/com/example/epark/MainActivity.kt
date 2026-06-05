@@ -17,6 +17,7 @@ import androidx.navigation.navArgument
 import com.example.epark.ui.theme.EParkTheme
 import com.example.epark.views.LogInScreen
 import com.example.epark.views.MainConductorScreen
+import com.example.epark.views.ParkingScreen
 import com.example.epark.views.RegistroScreen
 import com.example.epark.views.SelectMunicipalityScreen
 import com.example.epark.views.SelectZoneScreen
@@ -82,6 +83,26 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                 navController = navController, 
                 userId = userId, 
                 municipalityId = municipalityId
+            )
+        }
+
+        // Nueva ruta para iniciar parqueo
+        composable(
+            route = "parking/{userId}/{municipalityId}/{zoneId}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("municipalityId") { type = NavType.IntType },
+                navArgument("zoneId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            val municipalityId = backStackEntry.arguments?.getInt("municipalityId") ?: -1
+            val zoneId = backStackEntry.arguments?.getInt("zoneId") ?: -1
+            ParkingScreen(
+                navController = navController,
+                userId = userId,
+                municipalityId = municipalityId,
+                zoneId = zoneId
             )
         }
 

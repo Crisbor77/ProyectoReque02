@@ -40,8 +40,7 @@ fun getZonesByMunicipality(municipalityId: Int): List<List<Any>> {
 fun SelectZoneScreen(
     navController: NavController,
     userId: Int,
-    municipalityId: Int,
-    municipalityName: String
+    municipalityId: Int
 ) {
     val zones = remember(municipalityId) { getZonesByMunicipality(municipalityId) }
 
@@ -70,11 +69,6 @@ fun SelectZoneScreen(
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
-                        )
-                        Text(
-                            "Municipalidad $municipalityName",
-                            color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 12.sp
                         )
                     }
                 },
@@ -120,8 +114,7 @@ fun SelectZoneScreen(
                         pricePerHour = price,
                         schedule = schedule,
                         onClick = {
-                            // En el futuro navegará a la pantalla de parqueo
-                            println("Usuario $userId selecciona zona $id en muni $municipalityId ($municipalityName)")
+                            navController.navigate("parking/$userId/$municipalityId/$id")
                         }
                     )
                 }
@@ -137,8 +130,7 @@ fun SelectZonePreview() {
         SelectZoneScreen(
             navController = rememberNavController(),
             userId = 1,
-            municipalityId = 1,
-            municipalityName = "San José"
+            municipalityId = 1
         )
     }
 }
