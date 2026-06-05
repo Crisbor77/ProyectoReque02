@@ -22,6 +22,7 @@ import com.example.epark.views.RegistroScreen
 import com.example.epark.views.SelectMunicipalityScreen
 import com.example.epark.views.SelectZoneScreen
 import com.example.epark.views.ActiveSessionScreen
+import com.example.epark.views.PaymentScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,6 +115,26 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         ) { backStackEntry ->
             val userId = backStackEntry.arguments?.getInt("userId") ?: -1
             ActiveSessionScreen(navController = navController, userId = userId)
+        }
+
+        // Nueva ruta para realizar pago (Genérica para sesiones y multas)
+        composable(
+            route = "payment/{userId}/{amount}/{description}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("amount") { type = NavType.StringType },
+                navArgument("description") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            val amount = backStackEntry.arguments?.getString("amount") ?: "0"
+            val description = backStackEntry.arguments?.getString("description") ?: ""
+            PaymentScreen(
+                navController = navController,
+                userId = userId,
+                amount = amount,
+                description = description
+            )
         }
 
         composable("main_admin") {

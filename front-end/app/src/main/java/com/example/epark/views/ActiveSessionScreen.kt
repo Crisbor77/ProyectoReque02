@@ -19,28 +19,31 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.epark.ui.theme.EParkTheme
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
 /**
  * Función para obtener los datos de la sesión activa del usuario.
- * Devuelve un mapa con la información de prueba.
+ * Simula la consulta al backend devolviendo una lista de valores.
+ * Orden: [Tiempo, Costo Actual, Tarifa, Espacio, Zona, Municipalidad, Vehículo, Hora Inicio]
  */
-fun getActiveSessionData(userId: Int): Map<String, String> {
-    return mapOf(
-        "time" to "01:24:12",
-        "currentCost" to "₡1,120",
-        "ratePerHour" to "₡800",
-        "space" to "#1234",
-        "zone" to "Zona centro",
-        "municipality" to "San Jose",
-        "vehicle" to "ABC-123",
-        "startTime" to "09:30 AM"
+fun getActiveSessionInfo(userId: Int): List<String> {
+    return listOf(
+        "01:24:12", // Tiempo
+        "1120",     // Costo Actual (Solo número para facilitar paso de parámetros)
+        "800",      // Tarifa/hora
+        "#1234",    // Espacio
+        "Zona centro", // Zona
+        "San Jose",    // Municipalidad
+        "ABC-123",     // Vehículo
+        "09:30 AM"     // Hora de inicio
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActiveSessionScreen(navController: NavController, userId: Int) {
-    val sessionData = remember(userId) { getActiveSessionData(userId) }
+    val sessionInfo = remember(userId) { getActiveSessionInfo(userId) }
 
     Scaffold(
         topBar = {
@@ -49,8 +52,8 @@ fun ActiveSessionScreen(navController: NavController, userId: Int) {
                     Text(
                         "Sesión Activa",
                         color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 16.sp
                     )
                 },
                 navigationIcon = {
@@ -74,52 +77,60 @@ fun ActiveSessionScreen(navController: NavController, userId: Int) {
                 .padding(innerPadding)
                 .background(Color.White)
         ) {
-            // --- HEADER VERDE CON TIEMPO Y COSTOS ---
+            // --- HEADER VERDE ---
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF4CAF50))
                     .padding(bottom = 32.dp, start = 24.dp, end = 24.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Text(
-                        text = sessionData["time"] ?: "00:00:00",
+                        text = sessionInfo[0], // Tiempo
                         color = Color.White,
-                        fontSize = 56.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontSize = 64.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     
                     Spacer(modifier = Modifier.height(24.dp))
                     
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(24.dp))
-                            .padding(vertical = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                    // Tarjeta de Costos dentro del header
+                    Surface(
+                        color = Color.White.copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Costo Actual", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
-                            Text(sessionData["currentCost"] ?: "₡0", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Tarifa/hora", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
-                            Text(sessionData["ratePerHour"] ?: "₡0", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.padding(vertical = 20.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("Costo Actual", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                                Text("₡${sessionInfo[1]}", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("Tarifa/hora", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                                Text("₡${sessionInfo[2]}", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
             }
 
-            // --- DETALLES DE LA SESIÓN ---
+            // --- CUERPO BLANCO ---
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(24.dp)
             ) {
+                // Card de Detalles
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F9FA)),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
@@ -129,24 +140,24 @@ fun ActiveSessionScreen(navController: NavController, userId: Int) {
                             modifier = Modifier.padding(bottom = 16.dp)
                         )
                         
-                        SessionDetailRow("Espacio", sessionData["space"] ?: "")
-                        SessionDetailRow("Zona", sessionData["zone"] ?: "")
-                        SessionDetailRow("Municipalidad", sessionData["municipality"] ?: "")
-                        SessionDetailRow("Vehículo", sessionData["vehicle"] ?: "")
-                        SessionDetailRow("Hora de inicio", sessionData["startTime"] ?: "")
+                        SessionDetailItem("Espacio", sessionInfo[3])
+                        SessionDetailItem("Zona", sessionInfo[4])
+                        SessionDetailItem("Municipalidad", sessionInfo[5])
+                        SessionDetailItem("Vehículo", sessionInfo[6])
+                        SessionDetailItem("Hora de inicio", sessionInfo[7])
                     }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Banner Informativo
+                // Alerta Amarilla/Verde clara
                 Surface(
                     color = Color(0xFFF1F8E9),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -160,28 +171,29 @@ fun ActiveSessionScreen(navController: NavController, userId: Int) {
                             "Recuerda finalizar tu sesión cuando salgas del espacio para evitar cargos adicionales",
                             fontSize = 12.sp,
                             color = Color(0xFF689F38),
-                            lineHeight = 16.sp
+                            lineHeight = 18.sp
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Botón Finalizar y Pagar
+                // Botón Finalizar y navegar a Pago
                 Button(
-                    onClick = {
-                        // Aquí iría la lógica de pago
-                        navController.popBackStack()
+                    onClick = { 
+                        val amount = sessionInfo[1]
+                        val description = URLEncoder.encode("Espacio ${sessionInfo[3]} - ${sessionInfo[4]}", StandardCharsets.UTF_8.toString())
+                        navController.navigate("payment/$userId/$amount/$description")
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(60.dp),
+                        .height(64.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
                         "Finalizar y Pagar",
-                        fontSize = 20.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -192,15 +204,15 @@ fun ActiveSessionScreen(navController: NavController, userId: Int) {
 }
 
 @Composable
-fun SessionDetailRow(label: String, value: String) {
+fun SessionDetailItem(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, color = Color.Gray, fontSize = 14.sp)
-        Text(value, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.Black)
+        Text(value, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 }
 
