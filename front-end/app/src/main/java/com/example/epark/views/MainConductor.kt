@@ -57,7 +57,6 @@ fun MainConductorScreen(navController: NavController, userId: String) {
                     }
                 }
                 
-                // Texto de pregunta (Se removió el "Hola" según solicitud)
                 Text(
                     text = "¿donde deseas parquear hoy?",
                     color = Color.White.copy(alpha = 0.9f),
@@ -67,9 +66,9 @@ fun MainConductorScreen(navController: NavController, userId: String) {
                 
                 Spacer(modifier = Modifier.height(24.dp))
                 
-                // Botón + Parquear
+                // Botón + Parquear - Ahora navega a la selección de municipalidad
                 Button(
-                    onClick = { /* Lógica para iniciar parqueo con ID: $userId */ },
+                    onClick = { navController.navigate("select_municipality") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(60.dp),
@@ -93,7 +92,6 @@ fun MainConductorScreen(navController: NavController, userId: String) {
                 .fillMaxSize()
                 .padding(24.dp)
         ) {
-            // Card de Sesión Activa
             ActiveSessionCard()
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -111,7 +109,7 @@ fun MainConductorScreen(navController: NavController, userId: String) {
                 MenuCard(
                     title = "Historial",
                     subtitle = "Ver sesiones",
-                    icon = Icons.AutoMirrored.Filled.List, // Icono corregido para evitar errores
+                    icon = Icons.AutoMirrored.Filled.List, 
                     iconColor = Color(0xFF42A5F5),
                     modifier = Modifier.weight(1f)
                 )
@@ -119,7 +117,6 @@ fun MainConductorScreen(navController: NavController, userId: String) {
 
             Spacer(modifier = Modifier.height(40.dp))
 
-            // Sección Mi Cuenta
             Text(
                 text = "Mi cuenta",
                 fontSize = 20.sp,
@@ -142,12 +139,7 @@ fun ActiveSessionCard() {
         colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "Sesión Activa", 
-                color = Color(0xFF4CAF50), 
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
+            Text(text = "Sesión Activa", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -167,12 +159,7 @@ fun ActiveSessionCard() {
                     Text("Ver detalles", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
-            Text(
-                text = "Espacio #1234 - Zona Centro",
-                color = Color(0xFF4CAF50).copy(alpha = 0.7f),
-                modifier = Modifier.padding(top = 8.dp),
-                fontSize = 14.sp
-            )
+            Text(text = "Espacio #1234 - Zona Centro", color = Color(0xFF4CAF50).copy(alpha = 0.7f), modifier = Modifier.padding(top = 8.dp), fontSize = 14.sp)
         }
     }
 }
@@ -186,9 +173,7 @@ fun MenuCard(title: String, subtitle: String, icon: ImageVector, iconColor: Colo
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.Center) {
             Box(
-                modifier = Modifier
-                    .size(45.dp)
-                    .background(iconColor.copy(alpha = 0.15f), CircleShape),
+                modifier = Modifier.size(45.dp).background(iconColor.copy(alpha = 0.15f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
@@ -214,9 +199,7 @@ fun ProfileItem() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .size(50.dp)
-                    .background(Color.LightGray.copy(alpha = 0.2f), CircleShape),
+                modifier = Modifier.size(50.dp).background(Color.LightGray.copy(alpha = 0.2f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.Person, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(28.dp))

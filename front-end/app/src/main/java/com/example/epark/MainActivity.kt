@@ -18,6 +18,7 @@ import com.example.epark.ui.theme.EParkTheme
 import com.example.epark.views.LogInScreen
 import com.example.epark.views.MainConductorScreen
 import com.example.epark.views.RegistroScreen
+import com.example.epark.views.SelectMunicipalityScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +57,12 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             val userId = backStackEntry.arguments?.getString("userId") ?: ""
             MainConductorScreen(navController = navController, userId = userId)
         }
+        
+        // Nueva ruta para seleccionar municipalidad
+        composable("select_municipality") {
+            SelectMunicipalityScreen(navController = navController)
+        }
+
         composable("main_admin") {
             androidx.compose.material3.Text("Pantalla de Admin (Próximamente)")
         }
