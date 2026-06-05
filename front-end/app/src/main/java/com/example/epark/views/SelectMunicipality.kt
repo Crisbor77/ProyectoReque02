@@ -4,10 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,38 +17,35 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 
-// Modelo de datos
-data class Municipality(val name: String, val zones: Int)
-
 /**
  * Función para obtener la lista de municipalidades existentes y sus zonas.
- * Esta función está lista para conectarse con un ViewModel o repositorio.
+ * Devuelve una lista de Triples (ID, Nombre, Cantidad de Zonas) como datos de prueba.
  */
-fun getMunicipalities(): List<Municipality> {
+fun getMunicipalities(): List<Triple<Int, String, Int>> {
     return listOf(
-        Municipality("San José", 12),
-        Municipality("Cartago", 8),
-        Municipality("Heredia", 5),
-        Municipality("Alajuela", 10),
-        Municipality("Puntarenas", 3)
+        Triple(1, "San José", 12),
+        Triple(2, "Cartago", 8),
+        Triple(3, "Heredia", 5),
+        Triple(4, "Alajuela", 10),
+        Triple(5, "Puntarenas", 3)
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectMunicipalityScreen(navController: NavController) {
+fun SelectMunicipalityScreen(navController: NavController, userId: Int) {
     val municipalities = getMunicipalities()
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { 
+                title = {
                     Text(
-                        "Seleccionar municipalidad", 
-                        color = Color.White, 
+                        "Seleccionar municipalidad",
+                        color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
-                    ) 
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
@@ -75,19 +70,18 @@ fun SelectMunicipalityScreen(navController: NavController) {
                 .padding(horizontal = 24.dp)
         ) {
 
-            
-            // Lista utilizando el componente MunicipalityItem reutilizable
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(municipalities) { muni ->
+                items(municipalities) { (id, name, zones) ->
                     MunicipalityItem(
-                        name = muni.name,
-                        zonesAvailable = muni.zones,
-                        onClick = { 
-                            // Aquí irá la navegación a la selección de zonas
-                            println("Seleccionada: ${muni.name}")
+                        name = name,
+                        zonesAvailable = zones,
+                        onClick = {
+                            navController.navigate("select_zone/$userId/$id")
                         }
                     )
                 }
@@ -99,6 +93,5 @@ fun SelectMunicipalityScreen(navController: NavController) {
 @Preview(showBackground = true)
 @Composable
 fun SelectMunicipalityPreview() {
-    // El preview ahora funcionará correctamente con un NavController simulado
-    SelectMunicipalityScreen(navController = rememberNavController())
+    SelectMunicipalityScreen(navController = rememberNavController(), userId = 1)
 }

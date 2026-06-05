@@ -19,6 +19,7 @@ import com.example.epark.views.LogInScreen
 import com.example.epark.views.MainConductorScreen
 import com.example.epark.views.RegistroScreen
 import com.example.epark.views.SelectMunicipalityScreen
+import com.example.epark.views.SelectZoneScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,15 +53,36 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         // Ruta con parámetro para pasar el usuario
         composable(
             route = "main_conductor/{userId}",
-            arguments = listOf(navArgument("userId") { type = NavType.StringType })
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
         ) { backStackEntry ->
-            val userId = backStackEntry.arguments?.getString("userId") ?: ""
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
             MainConductorScreen(navController = navController, userId = userId)
         }
         
         // Nueva ruta para seleccionar municipalidad
-        composable("select_municipality") {
-            SelectMunicipalityScreen(navController = navController)
+        composable(
+            route = "select_municipality/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            SelectMunicipalityScreen(navController = navController, userId = userId)
+        }
+
+        // Nueva ruta para seleccionar zona
+        composable(
+            route = "select_zone/{userId}/{municipalityId}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("municipalityId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            val municipalityId = backStackEntry.arguments?.getInt("municipalityId") ?: -1
+            SelectZoneScreen(
+                navController = navController, 
+                userId = userId, 
+                municipalityId = municipalityId
+            )
         }
 
         composable("main_admin") {

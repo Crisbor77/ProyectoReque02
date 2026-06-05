@@ -25,7 +25,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 
 @Composable
-fun MainConductorScreen(navController: NavController, userId: String) {
+fun MainConductorScreen(navController: NavController, userId: Int) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -66,9 +66,9 @@ fun MainConductorScreen(navController: NavController, userId: String) {
                 
                 Spacer(modifier = Modifier.height(24.dp))
                 
-                // Botón + Parquear - Ahora navega a la selección de municipalidad
+                // Botón + Parquear - Ahora navega a la selección de municipalidad pasando el userId
                 Button(
-                    onClick = { navController.navigate("select_municipality") },
+                    onClick = { navController.navigate("select_municipality/$userId") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(60.dp),
@@ -217,5 +217,5 @@ fun ProfileItem() {
 @Preview(showBackground = true)
 @Composable
 fun MainConductorPreview() {
-    MainConductorScreen(navController = rememberNavController(), userId = "USER_123")
+    MainConductorScreen(navController = rememberNavController(), userId = 1)
 }
