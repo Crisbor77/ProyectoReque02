@@ -55,5 +55,41 @@ namespace Proyecto02RequeBackendAPI.Controllers
                 });
             }
         }
+
+        [HttpGet("perfil/{id}")]
+        public IActionResult ObtenerPerfil(int id)
+        {
+            try
+            {
+                var perfil = _repository.ObtenerPorId(id);
+                if (perfil == null)
+                {
+                    return NotFound(new { Mensaje = "Conductor no encontrado" });
+                }
+                return Ok(perfil);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
+        }
+
+        [HttpPut("perfil/{id}")]
+        public IActionResult ActualizarPerfil(int id, [FromBody] ConductorDTO datos)
+        {
+            try
+            {
+                bool actualizado = _repository.ActualizarPerfil(id, datos);
+                if (!actualizado)
+                {
+                    return BadRequest(new { Mensaje = "Error al actualizar perfil o usuario no encontrado" });
+                }
+                return Ok(new { Mensaje = "Perfil actualizado exitosamente" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
+        }
     }
 }

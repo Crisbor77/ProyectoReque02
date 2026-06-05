@@ -29,6 +29,7 @@ builder.Services.AddScoped<SesionRepository>();
 builder.Services.AddScoped<MultaRepository>();
 builder.Services.AddScoped<PagoRepository>();
 builder.Services.AddScoped<ReporteRepository>();
+builder.Services.AddScoped<TarjetaRepository>();
 
 var app = builder.Build();
 

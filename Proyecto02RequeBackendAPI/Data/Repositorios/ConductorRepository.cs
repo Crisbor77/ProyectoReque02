@@ -81,5 +81,53 @@ namespace Proyecto02RequeBackendAPI.Data.Repositorios
 
             return null;
         }
+
+        public ConductorDTO ObtenerPorId(int id)
+        {
+            using (var conexion = _conexion.ObtenerConexion())
+            {
+                using (var cmd = new SqlCommand("SELECT Nombre, Apellido1, Apellido2, Cedula, CorreoElectronico AS Correo FROM UsuariosConductores WHERE UsuarioConductorId = @Id", conexion))
+                {
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    conexion.Open();
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            return new ConductorDTO
+                            {
+                                Nombre = reader["Nombre"].ToString(),
+                                Apellido1 = reader["Apellido1"].ToString(),
+                                Apellido2 = reader["Apellido2"].ToString(),
+                                Cedula = reader["Cedula"].ToString(),
+                                Correo = reader["Correo"].ToString(),
+                                Contrasena = "" // No devolver la contraseña
+                            };
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        public bool ActualizarPerfil(int id, ConductorDTO datos)
+        {
+            using (var conexion = _conexion.ObtenerConexion())
+            {
+                using (var cmd = new SqlCommand("UPDATE UsuariosConductores SET Nombre = @Nombre, Apellido1 = @Apellido1, Apellido2 = @Apellido2, CorreoElectronico = @Correo WHERE UsuarioConductorId = @Id", conexion))
+                {
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    cmd.Parameters.AddWithValue("@Nombre", datos.Nombre);
+                    cmd.Parameters.AddWithValue("@Apellido1", datos.Apellido1);
+                    cmd.Parameters.AddWithValue("@Apellido2", datos.Apellido2);
+                    cmd.Parameters.AddWithValue("@Correo", datos.Correo);
+                    // Asumiremos que la cédula no se actualiza (o si sí, puedes agregarla aquí)
+
+                    conexion.Open();
+                    int filasAfectadas = cmd.ExecuteNonQuery();
+                    return filasAfectadas > 0;
+                }
+            }
+        }
     }
 }

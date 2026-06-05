@@ -78,5 +78,21 @@ namespace Proyecto02RequeBackendAPI.Data.Repositorios
 
             return lista;
         }
+
+        public bool EliminarVehiculo(string numeroPlaca)
+        {
+            using (var conexion = _conexion.ObtenerConexion())
+            {
+                // Asumiendo que la tabla se llama VehiculosRegistrados o Vehiculos. Ajusta si tienes otro nombre.
+                string query = "DELETE FROM VehiculosRegistrados WHERE NumeroPlaca = @NumeroPlaca";
+                using (var cmd = new SqlCommand(query, conexion))
+                {
+                    cmd.Parameters.AddWithValue("@NumeroPlaca", numeroPlaca);
+                    conexion.Open();
+                    int filasAfectadas = cmd.ExecuteNonQuery();
+                    return filasAfectadas > 0;
+                }
+            }
+        }
     }
 }

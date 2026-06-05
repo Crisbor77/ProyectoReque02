@@ -59,5 +59,23 @@ namespace Proyecto02RequeBackendAPI.Controllers
                 });
             }
         }
+
+        [HttpDelete("eliminar/{numeroPlaca}")]
+        public IActionResult Eliminar(string numeroPlaca)
+        {
+            try
+            {
+                bool eliminado = _repository.EliminarVehiculo(numeroPlaca);
+                if (!eliminado)
+                {
+                    return BadRequest(new { Mensaje = "No se pudo eliminar el vehículo. Puede que no exista." });
+                }
+                return Ok(new { Mensaje = "Vehículo eliminado correctamente" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { Error = ex.Message });
+            }
+        }
     }
 }

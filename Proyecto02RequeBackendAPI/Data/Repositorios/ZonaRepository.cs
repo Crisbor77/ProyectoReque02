@@ -62,6 +62,24 @@ namespace Proyecto02RequeBackendAPI.Data.Repositorios
             return lista;
         }
 
+        public bool ActualizarZona(int zonaId, ZonaDTO datos)
+        {
+            using (var conexion = _conexion.ObtenerConexion())
+            {
+                string query = "UPDATE Zonas SET Nombre = @Nombre, NumeroEspacios = @NumeroEspacios, HorarioOperacion = @HorarioOperacion WHERE ZonaId = @ZonaId";
+                using (var cmd = new SqlCommand(query, conexion))
+                {
+                    cmd.Parameters.AddWithValue("@ZonaId", zonaId);
+                    cmd.Parameters.AddWithValue("@Nombre", datos.Nombre);
+                    cmd.Parameters.AddWithValue("@NumeroEspacios", datos.NumeroEspacios);
+                    cmd.Parameters.AddWithValue("@HorarioOperacion", datos.HorarioOperacion);
+                    conexion.Open();
+                    int filas = cmd.ExecuteNonQuery();
+                    return filas > 0;
+                }
+            }
+        }
+
         public void ActualizarTarifa(int zonaId, decimal nuevaTarifa)
         {
             using (var conexion = _conexion.ObtenerConexion())
