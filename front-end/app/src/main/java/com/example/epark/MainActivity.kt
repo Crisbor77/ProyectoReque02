@@ -15,14 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.epark.ui.theme.EParkTheme
-import com.example.epark.views.LogInScreen
-import com.example.epark.views.MainConductorScreen
-import com.example.epark.views.ParkingScreen
-import com.example.epark.views.RegistroScreen
-import com.example.epark.views.SelectMunicipalityScreen
-import com.example.epark.views.SelectZoneScreen
-import com.example.epark.views.ActiveSessionScreen
-import com.example.epark.views.PaymentScreen
+import com.example.epark.views.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -135,6 +128,15 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                 amount = amount,
                 description = description
             )
+        }
+
+        // Nueva ruta para ver multas
+        composable(
+            route = "fines/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            FinesScreen(navController = navController, userId = userId)
         }
 
         composable("main_admin") {

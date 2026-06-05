@@ -182,7 +182,7 @@ fun ActiveSessionScreen(navController: NavController, userId: Int) {
                 Button(
                     onClick = { 
                         val amount = sessionInfo[1]
-                        val description = URLEncoder.encode("Espacio ${sessionInfo[3]} - ${sessionInfo[4]}", StandardCharsets.UTF_8.toString())
+                        val description = URLEncoder.encode("Espacio ${sessionInfo[3]} - ${sessionInfo[4]} (${sessionInfo[5]})", StandardCharsets.UTF_8.toString())
                         navController.navigate("payment/$userId/$amount/$description")
                     },
                     modifier = Modifier

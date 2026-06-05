@@ -2,6 +2,7 @@ package com.example.epark.views
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,7 +104,8 @@ fun MainConductorScreen(navController: NavController, userId: Int) {
                     subtitle = "", 
                     icon = Icons.Default.Warning,
                     iconColor = Color(0xFFFF5252),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    onClick = { navController.navigate("fines/$userId") }
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 MenuCard(
@@ -111,7 +113,8 @@ fun MainConductorScreen(navController: NavController, userId: Int) {
                     subtitle = "Ver sesiones",
                     icon = Icons.AutoMirrored.Filled.List, 
                     iconColor = Color(0xFF42A5F5),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    onClick = { /* Navegar a Historial */ }
                 )
             }
 
@@ -165,9 +168,18 @@ fun ActiveSessionCard(navController: NavController, userId: Int) {
 }
 
 @Composable
-fun MenuCard(title: String, subtitle: String, icon: ImageVector, iconColor: Color, modifier: Modifier = Modifier) {
+fun MenuCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    iconColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
+) {
     Card(
-        modifier = modifier.height(130.dp),
+        modifier = modifier
+            .height(130.dp)
+            .clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F9FA))
     ) {
