@@ -21,6 +21,7 @@ import com.example.epark.views.ParkingScreen
 import com.example.epark.views.RegistroScreen
 import com.example.epark.views.SelectMunicipalityScreen
 import com.example.epark.views.SelectZoneScreen
+import com.example.epark.views.ActiveSessionScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,6 +105,15 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                 municipalityId = municipalityId,
                 zoneId = zoneId
             )
+        }
+
+        // Nueva ruta para ver sesión activa
+        composable(
+            route = "active_session/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            ActiveSessionScreen(navController = navController, userId = userId)
         }
 
         composable("main_admin") {

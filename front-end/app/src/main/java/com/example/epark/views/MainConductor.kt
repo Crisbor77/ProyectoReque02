@@ -92,7 +92,7 @@ fun MainConductorScreen(navController: NavController, userId: Int) {
                 .fillMaxSize()
                 .padding(24.dp)
         ) {
-            ActiveSessionCard()
+            ActiveSessionCard(navController, userId)
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -130,7 +130,7 @@ fun MainConductorScreen(navController: NavController, userId: Int) {
 }
 
 @Composable
-fun ActiveSessionCard() {
+fun ActiveSessionCard(navController: NavController, userId: Int) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -152,7 +152,7 @@ fun ActiveSessionCard() {
                     fontWeight = FontWeight.ExtraBold
                 )
                 Button(
-                    onClick = { /* Ver detalles */ },
+                    onClick = { navController.navigate("active_session/$userId") },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
                     shape = RoundedCornerShape(12.dp)
                 ) {
