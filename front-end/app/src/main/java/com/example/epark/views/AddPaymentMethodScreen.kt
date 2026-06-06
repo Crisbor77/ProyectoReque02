@@ -21,9 +21,9 @@ import com.example.epark.ui.theme.EParkTheme
  * Función para validar los datos de la tarjeta.
  */
 fun validatePaymentMethodData(cardHolder: String, cardNumber: String, expiry: String, cvv: String): Boolean {
-    return cardHolder.trim().isNotEmpty() && 
+    return cardHolder.trim().isNotEmpty() &&
            cardNumber.trim().length == 16 &&
-           expiry.contains("/") && 
+           expiry.contains("/") &&
            cvv.trim().length == 3
 }
 

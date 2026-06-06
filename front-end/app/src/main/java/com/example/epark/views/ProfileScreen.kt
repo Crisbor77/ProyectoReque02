@@ -31,7 +31,7 @@ fun validateProfileData(name: String, ln1: String, ln2: String, id: String, emai
     val isNameValid = name.trim().isNotEmpty() && ln1.trim().isNotEmpty() && ln2.trim().isNotEmpty()
     val isIdValid = id.trim().length == 9
     val isEmailValid = email.contains("@") && email.substringBefore("@").isNotEmpty() && email.substringAfter("@").isNotEmpty()
-    
+
     if (pass == "********") return isNameValid && isIdValid && isEmailValid
 
     val hasUpper = pass.any { it.isUpperCase() }
@@ -73,7 +73,7 @@ fun getUserPaymentMethods(userId: Int): List<List<Any>> {
 @Composable
 fun ProfileScreen(navController: NavController, userId: Int) {
     val initialData = remember(userId) { getUserProfileData(userId) }
-    
+
     var name by remember { mutableStateOf(initialData[0]) }
     var lastName1 by remember { mutableStateOf(initialData[1]) }
     var lastName2 by remember { mutableStateOf(initialData[2]) }
@@ -156,7 +156,7 @@ fun ProfileScreen(navController: NavController, userId: Int) {
                 }
                 ProfileTextField(label = "Correo electrónico", value = email, onValueChange = { email = it })
                 ProfileTextField(label = "Contraseña", value = password, onValueChange = { password = it }, isPassword = true)
-                
+
                 Spacer(modifier = Modifier.height(6.dp))
                 
                 Button(

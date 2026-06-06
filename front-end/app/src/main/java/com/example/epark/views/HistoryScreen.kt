@@ -125,7 +125,7 @@ fun HistoryScreen(navController: NavController, userId: Int) {
                     val date = session[4] as String
                     val time = session[5] as String
                     val amount = session[6] as String
-                    
+
                     HistoryItem(
                         zone = zone,
                         municipality = municipality,
