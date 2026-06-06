@@ -43,14 +43,26 @@ data class ZonaDTO(
     @SerializedName("espaciosTotales") val espaciosTotales: Int,
     @SerializedName("latitud") val latitud: Double,
     @SerializedName("longitud") val longitud: Double,
-    @SerializedName("idMunicipalidad") val idMunicipalidad: Int? = null
+    @SerializedName("idMunicipalidad") val idMunicipalidad: Int? = null,
+    @SerializedName("precioPorHora") val precioPorHora: Int? = null,
+    @SerializedName("horario") val horario: String? = null
+)
+
+data class MunicipalityDTO(
+    @SerializedName("id") val id: Int,
+    @SerializedName("nombre") val nombre: String,
+    @SerializedName("cantidadZonas") val cantidadZonas: Int,
+    @SerializedName("latitud") val latitud: Double,
+    @SerializedName("longitud") val longitud: Double
 )
 
 data class SesionHistorialDTO(
-    val id: Int,
-    val fecha: String,
-    val placa: String,
-    val zona: String,
-    val tiempo: String,
-    val total: Double
+    @SerializedName("id") val id: Int,
+    @SerializedName("fecha") val fecha: String,
+    @SerializedName("placa") val placa: String,
+    @SerializedName("zona") val zona: String,
+    @SerializedName("tiempo") val tiempo: String,
+    @SerializedName("total") val total: Double,
+    @SerializedName("municipalidad") val municipalidad: String? = null,
+    @SerializedName("espacio") val espacio: String? = null
 )

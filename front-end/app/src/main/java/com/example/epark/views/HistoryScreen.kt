@@ -1,5 +1,6 @@
 package com.example.epark.views
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -20,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.epark.ui.theme.EParkTheme
+import com.example.epark.utils.PdfHelper
 import java.util.Locale
 
 /**
@@ -28,8 +31,6 @@ import java.util.Locale
  * Orden: [ID, Zona, Municipalidad, Espacio, Fecha, Hora, Monto]
  */
 fun getHistoryData(userId: Int): List<List<Any>> {
-    // Simulación de datos
-    println("Obteniendo historial para el usuario: $userId")
     return listOf(
         listOf(1, "Zona centro", "Cartago", "#1234", "2026-04-25", "14:30", "1600"),
         listOf(2, "Zona centro", "San Jose", "#4321", "2026-04-20", "14:30", "2000"),
@@ -37,21 +38,15 @@ fun getHistoryData(userId: Int): List<List<Any>> {
     )
 }
 
-/**
- * Simula la generación y descarga de un PDF.
- */
-fun generatePdfReceipt(sessionId: Int) {
-    println("Generando comprobante para la sesión: $sessionId")
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(navController: NavController, userId: Int) {
+    val context = LocalContext.current
     val history = remember(userId) { getHistoryData(userId) }
     
     val totalSessions = history.size
     val totalPaid = history.sumOf { (it[6] as String).toInt() }
-    val totalTime = "${totalSessions * 2}h" // Simulación de tiempo total
+    val totalTime = "${totalSessions * 2}h"
 
     Scaffold(
         topBar = {
@@ -102,9 +97,7 @@ fun HistoryScreen(navController: NavController, userId: Int) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     SummaryColumn(label = "Sesiones", value = totalSessions.toString())
-                    VerticalDivider(modifier = Modifier.height(40.dp), color = Color(0xFFEEEEEE))
                     SummaryColumn(label = "Total Pagado", value = "₡${String.format(Locale.getDefault(), "%,d", totalPaid)}", highlight = true)
-                    VerticalDivider(modifier = Modifier.height(40.dp), color = Color(0xFFEEEEEE))
                     SummaryColumn(label = "Total Tiempo", value = totalTime)
                 }
             }
@@ -133,7 +126,22 @@ fun HistoryScreen(navController: NavController, userId: Int) {
                         date = date,
                         time = time,
                         amount = amount,
-                        onDownloadPdf = { generatePdfReceipt(id) }
+                        onDownloadPdf = { 
+                            val datosPdf = listOf(
+                                "Zona: $zone",
+                                "Municipalidad: $municipality",
+                                "Espacio: $space",
+                                "Fecha: $date",
+                                "Hora: $time",
+                                "Monto: ₡$amount"
+                            )
+                            val uri = PdfHelper.generateAndSavePdf(context, "Recibo_Parqueo_$id", datosPdf)
+                            if (uri != null) {
+                                Toast.makeText(context, "PDF generado en Descargas", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "Error al generar PDF", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     )
                 }
             }

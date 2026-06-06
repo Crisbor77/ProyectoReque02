@@ -1,5 +1,6 @@
 package com.example.epark.views
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -16,20 +18,12 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.epark.ui.theme.EParkTheme
-
-/**
- * Función para validar los datos de la tarjeta.
- */
-fun validatePaymentMethodData(cardHolder: String, cardNumber: String, expiry: String, cvv: String): Boolean {
-    return cardHolder.trim().isNotEmpty() &&
-           cardNumber.trim().length == 16 &&
-           expiry.contains("/") &&
-           cvv.trim().length == 3
-}
+import com.example.epark.utils.ValidationHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
+    val context = LocalContext.current
     var cardNumber by remember { mutableStateOf("") }
     var expiryDate by remember { mutableStateOf("") }
     var cvv by remember { mutableStateOf("") }
@@ -75,13 +69,13 @@ fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
             OutlinedTextField(
                 value = cardNumber,
                 onValueChange = { 
-                    if (it.length <= 16 && it.all { char -> char.isDigit() }) cardNumber = it
+                    if (it.length <= 8 && it.all { char -> char.isDigit() }) cardNumber = it
                     showError = false
                 },
-                label = { Text("Número de tarjeta") },
+                label = { Text("Número de tarjeta (8 dígitos)") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                isError = showError && cardNumber.trim().length < 13,
+                isError = showError && !ValidationHelper.esTarjetaValida(cardNumber),
                 singleLine = true
             )
             
@@ -92,10 +86,10 @@ fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
                         if (it.length <= 5) expiryDate = it
                         showError = false
                     },
-                    label = { Text("MM/AA") },
+                    label = { Text("MM/YY") },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
-                    isError = showError && !expiryDate.contains("/"),
+                    isError = showError && !ValidationHelper.esFechaValida(expiryDate),
                     singleLine = true
                 )
                 OutlinedTextField(
@@ -104,10 +98,10 @@ fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
                         if (it.length <= 4 && it.all { char -> char.isDigit() }) cvv = it
                         showError = false
                     },
-                    label = { Text("CVV") },
+                    label = { Text("CVC") },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
-                    isError = showError && cvv.trim().length < 3,
+                    isError = showError && !ValidationHelper.esCvcValido(cvv),
                     singleLine = true
                 )
             }
@@ -125,12 +119,18 @@ fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
             
             Button(
                 onClick = { 
-                    if (validatePaymentMethodData(cardHolder, cardNumber, expiryDate, cvv)) {
-                        // En el futuro aquí se llamaría al backend para guardar
-                        println("Método de pago agregado para usuario $userId")
+                    if (ValidationHelper.esTarjetaValida(cardNumber) && 
+                        ValidationHelper.esFechaValida(expiryDate) && 
+                        ValidationHelper.esCvcValido(cvv) && 
+                        cardHolder.trim().isNotEmpty()) {
+                        
+                        // Aquí se llamaría al backend vía Retrofit
+                        println("Método de pago válido para usuario $userId")
+                        Toast.makeText(context, "Tarjeta vinculada con éxito", Toast.LENGTH_SHORT).show()
                         navController.popBackStack()
                     } else {
                         showError = true
+                        Toast.makeText(context, "Datos de tarjeta inválidos", Toast.LENGTH_SHORT).show()
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),

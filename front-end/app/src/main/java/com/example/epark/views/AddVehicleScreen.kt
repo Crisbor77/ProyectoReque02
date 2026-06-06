@@ -1,5 +1,6 @@
 package com.example.epark.views
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -16,20 +18,17 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.epark.ui.theme.EParkTheme
-
-/**
- * Función para validar los datos del vehículo.
- */
-fun validateVehicleData(plate: String, model: String): Boolean {
-    return plate.trim().length == 6 && model.trim().isNotEmpty()
-}
+import com.example.epark.utils.ValidationHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddVehicleScreen(navController: NavController, userId: Int) {
+    val context = LocalContext.current
     var plate by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
     var showError by remember { mutableStateOf(false) }
+
+    val isPlateValid = ValidationHelper.esPlacaValida(plate)
 
     Scaffold(
         topBar = {
@@ -57,14 +56,19 @@ fun AddVehicleScreen(navController: NavController, userId: Int) {
             OutlinedTextField(
                 value = plate,
                 onValueChange = { 
-                    plate = it
+                    plate = it.uppercase()
                     showError = false
                 },
                 label = { Text("Número de placa") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                isError = showError && plate.trim().isEmpty(),
-                singleLine = true
+                isError = (showError && plate.isEmpty()) || (plate.isNotEmpty() && !isPlateValid),
+                singleLine = true,
+                supportingText = {
+                    if (plate.isNotEmpty() && !isPlateValid) {
+                        Text("Formato de placa inválido (4-7 caracteres alfanuméricos)")
+                    }
+                }
             )
             
             OutlinedTextField(
@@ -80,9 +84,9 @@ fun AddVehicleScreen(navController: NavController, userId: Int) {
                 singleLine = true
             )
 
-            if (showError) {
+            if (showError && (plate.isEmpty() || model.isEmpty())) {
                 Text(
-                    text = "Por favor completa todos los campos",
+                    text = "Por favor completa todos los campos correctamente",
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 4.dp)
@@ -93,14 +97,17 @@ fun AddVehicleScreen(navController: NavController, userId: Int) {
             
             Button(
                 onClick = { 
-                    if (validateVehicleData(plate, model)) {
-                        // En el futuro aquí se llamaría al backend para guardar
-                        println("Vehículo agregado para usuario $userId: $plate, $model")
+                    if (ValidationHelper.esPlacaValida(plate) && model.trim().isNotEmpty()) {
+                        // Aquí se llamaría al backend vía Retrofit
+                        println("Vehículo válido para usuario $userId: $plate, $model")
+                        Toast.makeText(context, "Vehículo registrado con éxito", Toast.LENGTH_SHORT).show()
                         navController.popBackStack()
                     } else {
                         showError = true
+                        Toast.makeText(context, "Por favor revisa los datos", Toast.LENGTH_SHORT).show()
                     }
                 },
+                enabled = isPlateValid && model.trim().isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B66FF))

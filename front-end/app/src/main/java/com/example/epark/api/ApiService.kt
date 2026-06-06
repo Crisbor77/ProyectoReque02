@@ -36,7 +36,17 @@ interface ApiService {
     @DELETE("api/Tarjetas/eliminar/{tarjetaId}")
     suspend fun eliminarTarjeta(@Path("tarjetaId") tarjetaId: Int): Response<Unit>
 
-    // --- Zonas (Admin) ---
+    // --- Zonas y Municipalidades ---
+    @GET("api/Zonas/municipalidades")
+    suspend fun getMunicipalidades(): Response<List<MunicipalityDTO>>
+
+    @GET("api/Zonas/municipalidad/{id}")
+    suspend fun getZonasPorMunicipalidad(@Path("id") id: Int): Response<List<ZonaDTO>>
+
     @PUT("api/Zonas/editar/{zonaId}")
     suspend fun editarZona(@Path("zonaId") zonaId: Int, @Body zona: ZonaDTO): Response<Unit>
+
+    // --- Sesiones (Historial) ---
+    @GET("api/Sesiones/usuario/{id}")
+    suspend fun getHistorialSesiones(@Path("id") id: Int): Response<List<SesionHistorialDTO>>
 }
