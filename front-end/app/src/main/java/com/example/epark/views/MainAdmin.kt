@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
@@ -134,7 +135,9 @@ fun MainAdminScreen(navController: NavController, userId: Int) {
                 subtitle = "Actualizar precios por zonas",
                 icon = Icons.Default.Settings,
                 iconColor = Color(0xFF66BB6A),
-                onClick = { /* Navegar a Tarifas */ }
+                onClick = { 
+                    navController.navigate("gestion_tarifas/$userId/$municipalityId")
+                }
             )
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -142,9 +145,11 @@ fun MainAdminScreen(navController: NavController, userId: Int) {
             AdminManagementCard(
                 title = "Reportes",
                 subtitle = "Consultar estadísticas",
-                icon = Icons.Default.Info,
+                icon = Icons.AutoMirrored.Filled.List,
                 iconColor = Color(0xFFAB47BC),
-                onClick = { /* Navegar a Reportes */ }
+                onClick = { 
+                    navController.navigate("reportes_admin/$userId/$municipalityId")
+                }
             )
         }
     }

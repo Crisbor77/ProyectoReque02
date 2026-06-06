@@ -222,5 +222,31 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             val zoneId = backStackEntry.arguments?.getInt("zoneId") ?: -1
             EditZoneScreen(navController = navController, userId = userId, zoneId = zoneId)
         }
+
+        // Gestión de Tarifas (Admin)
+        composable(
+            route = "gestion_tarifas/{userId}/{municipalityId}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("municipalityId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            val municipalityId = backStackEntry.arguments?.getInt("municipalityId") ?: -1
+            GestionTarifasAdminScreen(navController = navController, userId = userId, municipalityId = municipalityId)
+        }
+
+        // Reportes (Admin)
+        composable(
+            route = "reportes_admin/{userId}/{municipalityId}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("municipalityId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            val municipalityId = backStackEntry.arguments?.getInt("municipalityId") ?: -1
+            ReportesAdminScreen(navController = navController, userId = userId, municipalityId = municipalityId)
+        }
     }
 }
