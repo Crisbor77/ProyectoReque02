@@ -41,6 +41,7 @@ fun getDatos(userId: Int): List<String> {
 @Composable
 fun MainAdminScreen(navController: NavController, userId: Int) {
     val stats = remember(userId) { getDatos(userId) }
+    val municipalityId = 1 // Simulado para navegación
 
     Column(
         modifier = Modifier
@@ -121,7 +122,9 @@ fun MainAdminScreen(navController: NavController, userId: Int) {
                 subtitle = "Gestionar zonas y espacios",
                 icon = Icons.Default.Place,
                 iconColor = Color(0xFF42A5F5),
-                onClick = { /* Navegar a Zonas */ }
+                onClick = { 
+                    navController.navigate("zonas_admin/$userId/$municipalityId") 
+                }
             )
             
             Spacer(modifier = Modifier.height(16.dp))

@@ -183,5 +183,44 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             val userId = backStackEntry.arguments?.getInt("userId") ?: -1
             MainAdminScreen(navController = navController, userId = userId)
         }
+
+        // Gestión de zonas (Admin)
+        composable(
+            route = "zonas_admin/{userId}/{municipalityId}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("municipalityId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            val municipalityId = backStackEntry.arguments?.getInt("municipalityId") ?: -1
+            ZonasParqueoAdminScreen(navController = navController, userId = userId, municipalityId = municipalityId)
+        }
+
+        // Agregar zona (Admin)
+        composable(
+            route = "add_zone_admin/{userId}/{municipalityId}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("municipalityId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            val municipalityId = backStackEntry.arguments?.getInt("municipalityId") ?: -1
+            AddZoneScreen(navController = navController, userId = userId, municipalityId = municipalityId)
+        }
+
+        // Editar zona (Admin)
+        composable(
+            route = "edit_zone_admin/{userId}/{zoneId}",
+            arguments = listOf(
+                navArgument("userId") { type = NavType.IntType },
+                navArgument("zoneId") { type = NavType.IntType }
+            )
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            val zoneId = backStackEntry.arguments?.getInt("zoneId") ?: -1
+            EditZoneScreen(navController = navController, userId = userId, zoneId = zoneId)
+        }
     }
 }

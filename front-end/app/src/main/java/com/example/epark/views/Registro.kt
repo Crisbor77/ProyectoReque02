@@ -7,7 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -52,7 +52,7 @@ fun RegistroScreen(navController: NavController) {
     var showSuccessDialog by remember { mutableStateOf(false) }
     var showErrorDialog by remember { mutableStateOf(false) }
 
-    val scope = rememberCoroutineScope() // ESENCIAL PARA LA API
+    val scope = rememberCoroutineScope() 
     val scrollState = rememberScrollState()
 
     // --- OVERLAY DE ÉXITO ---
@@ -86,7 +86,7 @@ fun RegistroScreen(navController: NavController) {
         Box(modifier = Modifier.fillMaxWidth().height(110.dp).background(Color(0xFF3B66FF)), contentAlignment = Alignment.BottomStart) {
             Row(modifier = Modifier.padding(start = 8.dp, bottom = 16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(Icons.Default.ArrowBack, "Regresar", tint = Color.White, modifier = Modifier.size(32.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Regresar", tint = Color.White, modifier = Modifier.size(32.dp))
                 }
                 Text("Crear cuenta", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
             }
@@ -108,7 +108,14 @@ fun RegistroScreen(navController: NavController) {
                     if (validateData(name, lastName1, lastName2, idNumber, email, password)) {
                         scope.launch(Dispatchers.IO) {
                             try {
-                                val nuevoConductor = ConductorDTO(name, lastName1, lastName2, idNumber, email, password)
+                                val nuevoConductor = ConductorDTO(
+                                    nombre = name,
+                                    apellido1 = lastName1,
+                                    apellido2 = lastName2,
+                                    cedula = idNumber,
+                                    correo = email,
+                                    contrasena = password
+                                )
                                 val response = RetrofitClient.apiService.registrar(nuevoConductor)
 
                                 if (response.isSuccessful) {
