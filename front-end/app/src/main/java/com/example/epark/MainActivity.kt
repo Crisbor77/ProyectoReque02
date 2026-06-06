@@ -148,6 +148,33 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             HistoryScreen(navController = navController, userId = userId)
         }
 
+        // Nueva ruta para ver perfil
+        composable(
+            route = "profile/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            ProfileScreen(navController = navController, userId = userId)
+        }
+
+        // Ruta para agregar vehículo
+        composable(
+            route = "add_vehicle/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            AddVehicleScreen(navController = navController, userId = userId)
+        }
+
+        // Ruta para agregar método de pago
+        composable(
+            route = "add_payment_method/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            AddPaymentMethodScreen(navController = navController, userId = userId)
+        }
+
         composable("main_admin") {
             androidx.compose.material3.Text("Pantalla de Admin (Próximamente)")
         }
