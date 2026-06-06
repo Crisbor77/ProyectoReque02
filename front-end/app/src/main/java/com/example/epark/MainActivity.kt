@@ -175,8 +175,13 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             AddPaymentMethodScreen(navController = navController, userId = userId)
         }
 
-        composable("main_admin") {
-            androidx.compose.material3.Text("Pantalla de Admin (Próximamente)")
+        // Panel administrativo
+        composable(
+            route = "main_admin/{userId}",
+            arguments = listOf(navArgument("userId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getInt("userId") ?: -1
+            MainAdminScreen(navController = navController, userId = userId)
         }
     }
 }
