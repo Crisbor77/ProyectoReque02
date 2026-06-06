@@ -16,25 +16,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import com.example.epark.utils.LocationHelper
 
 /**
- * Modelo para municipalidades con coordenadas para permitir ordenamiento.
+ * Función para obtener la lista de municipalidades.
+ * Simula la consulta al backend devolviendo una lista de listas.
+ * Orden: [ID, Nombre, Cantidad de Zonas, Latitud, Longitud]
  */
-data class Municipality(val id: Int, val name: String, val zones: Int, val lat: Double, val lon: Double)
-
-fun getMunicipalities(): List<Municipality> {
+fun getMunicipalities(): List<List<Any>> {
+    // Esta función estará vacía o llamará al backend en el futuro.
     return listOf(
-        Municipality(1, "San José", 12, 9.9333, -84.0833),
-        Municipality(2, "Cartago", 8, 9.8644, -83.9194),
-        Municipality(3, "Heredia", 5, 10.0024, -84.1165),
-        Municipality(4, "Alajuela", 10, 10.0163, -84.2142),
-        Municipality(5, "Puntarenas", 3, 9.9763, -84.8389)
+        listOf(1, "San José", 12, 9.9333, -84.0833),
+        listOf(2, "Cartago", 8, 9.8644, -83.9194),
+        listOf(3, "Heredia", 5, 10.0024, -84.1165),
+        listOf(4, "Alajuela", 10, 10.0163, -84.2142),
+        listOf(5, "Puntarenas", 3, 9.9763, -84.8389)
     )
 }
 
@@ -44,7 +43,7 @@ fun SelectMunicipalityScreen(navController: NavController, userId: Int) {
     val context = LocalContext.current
     val locationHelper = remember { LocationHelper(context) }
     var userLocation by remember { mutableStateOf<Location?>(null) }
-    val municipalities = remember { getMunicipalities() }
+    val municipalitiesData = remember { getMunicipalities() }
 
     // 1. Solicitud de permisos en tiempo de ejecución
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -70,14 +69,16 @@ fun SelectMunicipalityScreen(navController: NavController, userId: Int) {
     // 2. Lógica de ordenamiento por cercanía
     val sortedMunicipalities = remember(userLocation) {
         if (userLocation != null) {
-            municipalities.sortedBy { muni ->
+            municipalitiesData.sortedBy { muni ->
+                val mLat = muni[3] as Double
+                val mLon = muni[4] as Double
                 locationHelper.getDistanceInMetres(
                     userLocation!!.latitude, userLocation!!.longitude,
-                    muni.lat, muni.lon
+                    mLat, mLon
                 )
             }
         } else {
-            municipalities
+            municipalitiesData
         }
     }
 
@@ -121,11 +122,15 @@ fun SelectMunicipalityScreen(navController: NavController, userId: Int) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(sortedMunicipalities) { muni ->
+                    val id = muni[0] as Int
+                    val name = muni[1] as String
+                    val zones = muni[2] as Int
+                    
                     MunicipalityItem(
-                        name = muni.name,
-                        zonesAvailable = muni.zones,
+                        name = name,
+                        zonesAvailable = zones,
                         onClick = {
-                            navController.navigate("select_zone/$userId/${muni.id}")
+                            navController.navigate("select_zone/$userId/$id")
                         }
                     )
                 }

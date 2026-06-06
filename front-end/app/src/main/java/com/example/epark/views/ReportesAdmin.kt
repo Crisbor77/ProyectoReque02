@@ -7,7 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -148,15 +148,19 @@ fun ReportesAdminScreen(navController: NavController, userId: Int, municipalityI
                         
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = Color(0xFFF5F5F5))
 
-                        (data["zonesIncome"] as List<List<Any>>).forEach { zone ->
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(zone[0].toString(), fontSize = 14.sp)
-                                Text(
-                                    "₡${String.format(Locale.getDefault(), "%,d", zone[1])}",
-                                    color = Color(0xFF4CAF50),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
-                                )
+                        val zonesIncome = data["zonesIncome"] as? List<*>
+                        zonesIncome?.forEach { item ->
+                            val zone = item as? List<*>
+                            if (zone != null && zone.size >= 2) {
+                                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(zone[0].toString(), fontSize = 14.sp)
+                                    Text(
+                                        "₡${String.format(Locale.getDefault(), "%,d", zone[1])}",
+                                        color = Color(0xFF4CAF50),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
+                                    )
+                                }
                             }
                         }
                     }
@@ -170,7 +174,12 @@ fun ReportesAdminScreen(navController: NavController, userId: Int, municipalityI
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF8F9FA))
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.Black)
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.List,
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Descargar reporte PDF", color = Color.Black, fontWeight = FontWeight.Bold)
                     }
