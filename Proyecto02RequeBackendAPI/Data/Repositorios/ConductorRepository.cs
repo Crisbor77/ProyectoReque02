@@ -1,6 +1,7 @@
 using Microsoft.Data.SqlClient;
 using System.Data;
 using Proyecto02RequeBackendAPI.Data.Conexiones;
+using Proyecto02RequeBackendAPI.Models.DTOs;
 
 namespace Proyecto02RequeBackendAPI.Data.Repositorios
 {
