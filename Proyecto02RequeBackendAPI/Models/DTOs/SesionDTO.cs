@@ -9,8 +9,10 @@
         public int ZonaId { get; set; }
         public DateTime HoraInicio { get; set; }
         public DateTime? HoraFin { get; set; }
+        public DateTime? HoraExpiracion { get; set; }
         public decimal TarifaAplicada { get; set; }
         public decimal? CostoTotal { get; set; }
-        public string Estado { get; set; } 
+        public decimal? CostoActual { get; set; }
+        public string Estado { get; set; }
     }
 }

@@ -7,9 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.6" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.1" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.1" />
+    <!-- Swashbuckle 7.2.0 usa Microsoft.OpenApi 1.6.x (namespace Microsoft.OpenApi.Models),
+         que es el que usa la configuración de Swagger en Program.cs. -->
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
   </ItemGroup>
 
 </Project>

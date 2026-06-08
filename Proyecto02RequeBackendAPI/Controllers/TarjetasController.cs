@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Proyecto02RequeBackendAPI.Models.DTOs;
 using Proyecto02RequeBackendAPI.Data.Repositorios;
 
@@ -6,6 +7,7 @@ namespace Proyecto02RequeBackendAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class TarjetasController : ControllerBase
     {
         private readonly TarjetaRepository _repository;
