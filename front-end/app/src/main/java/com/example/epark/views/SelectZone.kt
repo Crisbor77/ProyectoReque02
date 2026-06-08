@@ -20,21 +20,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.ZonaDTO
 import com.example.epark.utils.LocationHelper
-
-/**
- * Función para obtener la lista de zonas.
- * Simula la consulta al backend devolviendo una lista de listas.
- * Orden: [ID, Nombre, Espacios Disponibles, Precio, Horario, Latitud, Longitud]
- */
-fun getZonesByMunicipality(municipalityId: Int): List<List<Any>> {
-    // Esta función estará vacía o llamará al backend en el futuro.
-    return listOf(
-        listOf(1, "Zona centro", 5, 800, "7:00 - 18:00", 9.9347, -84.0797),
-        listOf(2, "Zona Norte", 0, 1000, "8:00 - 20:00", 9.9410, -84.0850),
-        listOf(3, "Zona Sur", 12, 600, "6:00 - 22:00", 9.9280, -84.0750)
-    )
-}
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,10 +35,13 @@ fun SelectZoneScreen(
 ) {
     val context = LocalContext.current
     val locationHelper = remember { LocationHelper(context) }
-    var userLocation by remember { mutableStateOf<Location?>(null) }
-    val baseZones = remember(municipalityId) { getZonesByMunicipality(municipalityId) }
+    val scope = rememberCoroutineScope()
 
-    // 1. Solicitud de permisos en tiempo de ejecución
+    var userLocation by remember { mutableStateOf<Location?>(null) }
+    var zones by remember { mutableStateOf<List<ZonaDTO>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -60,28 +53,41 @@ fun SelectZoneScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(municipalityId) {
         permissionLauncher.launch(
             arrayOf(
                 Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION
             )
         )
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.apiService.getZonasPorMunicipalidad(municipalityId)
+                if (response.isSuccessful) {
+                    // Solo mostrar zonas activas al conductor
+                    zones = (response.body() ?: emptyList()).filter { it.activa != false }
+                } else {
+                    errorMsg = "Error al cargar zonas"
+                }
+            } catch (e: Exception) {
+                errorMsg = "Sin conexión al servidor"
+            } finally {
+                isLoading = false
+            }
+        }
     }
 
-    // 2. Lógica de ordenamiento reactivo
-    val sortedZones = remember(userLocation, baseZones) {
-        if (userLocation != null) {
-            baseZones.sortedBy { zone ->
-                val zLat = zone[5] as Double
-                val zLon = zone[6] as Double
-                locationHelper.getDistanceInMetres(
-                    userLocation!!.latitude, userLocation!!.longitude,
-                    zLat, zLon
-                )
+    // Ordenar por cercanía si se tiene la ubicación del usuario
+    val sortedZones = remember(userLocation, zones) {
+        val loc = userLocation
+        if (loc != null) {
+            zones.sortedBy { zone ->
+                val zLat = zone.latitud ?: return@sortedBy Double.MAX_VALUE
+                val zLon = zone.longitud ?: return@sortedBy Double.MAX_VALUE
+                locationHelper.getDistanceInMetres(loc.latitude, loc.longitude, zLat, zLon).toDouble()
             }
         } else {
-            baseZones
+            zones
         }
     }
 
@@ -113,36 +119,45 @@ fun SelectZoneScreen(
             )
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(Color(0xFFF8F9FA))
-                .padding(horizontal = 24.dp)
         ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                items(sortedZones) { zone ->
-                    val id = zone[0] as Int
-                    val name = zone[1] as String
-                    val spaces = zone[2] as Int
-                    val price = zone[3] as Int
-                    val schedule = zone[4] as String
-
-                    ZoneItem(
-                        name = name,
-                        availableSpaces = spaces,
-                        pricePerHour = price,
-                        schedule = schedule,
-                        onClick = {
-                            navController.navigate("parking/$userId/$municipalityId/$id")
-                        }
-                    )
+            when {
+                isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                errorMsg != null -> Text(
+                    text = errorMsg ?: "",
+                    color = Color.Red,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp)
+                )
+                sortedZones.isEmpty() -> Text(
+                    text = "No hay zonas activas disponibles",
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp)
+                )
+                else -> LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)
+                ) {
+                    items(sortedZones) { zone ->
+                        ZoneItem(
+                            name = zone.nombre,
+                            availableSpaces = zone.espaciosTotales,
+                            pricePerHour = (zone.precioPorHora ?: 0.0).toInt(),
+                            schedule = zone.horario ?: "Sin horario",
+                            onClick = {
+                                navController.navigate("parking/$userId/$municipalityId/${zone.id}")
+                            }
+                        )
+                    }
                 }
             }
         }

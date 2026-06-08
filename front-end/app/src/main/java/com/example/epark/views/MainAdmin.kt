@@ -10,12 +10,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,23 +24,54 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
 import com.example.epark.ui.theme.EParkTheme
-
-/**
- * Función para obtener los datos del panel administrativo.
- * Simula la consulta al backend.
- * Orden: [Zonas Activas, Espacios Totales, Espacios en Uso, Nombre Municipalidad]
- */
-fun getDatos(userId: Int): List<String> {
-    println("Obteniendo datos para el admin con ID: $userId")
-    return listOf("8", "124", "45", "Municipalidad de San José")
-}
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainAdminScreen(navController: NavController, userId: Int) {
-    val stats = remember(userId) { getDatos(userId) }
-    val municipalityId = 1 // Simulado para navegación
+    val scope = rememberCoroutineScope()
+
+    // userId == municipalityId for admins in this system
+    val municipalityId = userId
+
+    var adminName by remember { mutableStateOf("Municipalidad") }
+    var zonasActivas by remember { mutableStateOf("--") }
+    var espaciosTotales by remember { mutableStateOf("--") }
+
+    LaunchedEffect(userId) {
+        // Load admin name from profile
+        scope.launch(Dispatchers.IO) {
+            try {
+                val perfilResp = RetrofitClient.apiService.getPerfil(userId)
+                if (perfilResp.isSuccessful) {
+                    val perfil = perfilResp.body()
+                    if (perfil != null) {
+                        launch(Dispatchers.Main) {
+                            adminName = "${perfil.nombre} ${perfil.apellido1}"
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+        // Load zone stats from zones list
+        scope.launch(Dispatchers.IO) {
+            try {
+                val zonasResp = RetrofitClient.apiService.getZonasPorMunicipalidad(userId)
+                if (zonasResp.isSuccessful) {
+                    val zonas = zonasResp.body() ?: emptyList()
+                    val activas = zonas.count { it.activa == true }
+                    val espacios = zonas.filter { it.activa == true }.sumOf { it.espaciosTotales }
+                    launch(Dispatchers.Main) {
+                        zonasActivas = activas.toString()
+                        espaciosTotales = espacios.toString()
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -81,24 +110,23 @@ fun MainAdminScreen(navController: NavController, userId: Int) {
                         )
                     }
                 }
-                
+
                 Text(
-                    text = stats[3], // Nombre Municipalidad
+                    text = adminName,
                     color = Color.White.copy(alpha = 0.9f),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium
                 )
-                
+
                 Spacer(modifier = Modifier.height(24.dp))
-                
-                // Grid de Estadísticas
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    AdminStatCard(label = "Zonas Activas", value = stats[0], modifier = Modifier.weight(1f))
-                    AdminStatCard(label = "Espacios", value = stats[1], modifier = Modifier.weight(1f))
-                    AdminStatCard(label = "En uso", value = stats[2], modifier = Modifier.weight(1f))
+                    AdminStatCard(label = "Zonas Activas", value = zonasActivas, modifier = Modifier.weight(1f))
+                    AdminStatCard(label = "Espacios", value = espaciosTotales, modifier = Modifier.weight(1f))
+                    AdminStatCard(label = "En uso", value = "--", modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -115,39 +143,39 @@ fun MainAdminScreen(navController: NavController, userId: Int) {
                 fontWeight = FontWeight.Bold,
                 color = Color.Black
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             AdminManagementCard(
                 title = "Zonas de parqueo",
                 subtitle = "Gestionar zonas y espacios",
                 icon = Icons.Default.Place,
                 iconColor = Color(0xFF42A5F5),
-                onClick = { 
-                    navController.navigate("zonas_admin/$userId/$municipalityId") 
+                onClick = {
+                    navController.navigate("zonas_admin/$userId/$municipalityId")
                 }
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             AdminManagementCard(
                 title = "Gestión de Tarifas",
                 subtitle = "Actualizar precios por zonas",
                 icon = Icons.Default.Settings,
                 iconColor = Color(0xFF66BB6A),
-                onClick = { 
+                onClick = {
                     navController.navigate("gestion_tarifas/$userId/$municipalityId")
                 }
             )
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             AdminManagementCard(
                 title = "Reportes",
                 subtitle = "Consultar estadísticas",
                 icon = Icons.AutoMirrored.Filled.List,
                 iconColor = Color(0xFFAB47BC),
-                onClick = { 
+                onClick = {
                     navController.navigate("reportes_admin/$userId/$municipalityId")
                 }
             )
@@ -217,9 +245,9 @@ fun AdminManagementCard(
                     modifier = Modifier.size(28.dp)
                 )
             }
-            
+
             Spacer(modifier = Modifier.width(16.dp))
-            
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -233,7 +261,7 @@ fun AdminManagementCard(
                     color = Color.Gray
                 )
             }
-            
+
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,

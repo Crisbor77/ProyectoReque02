@@ -13,7 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,6 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.SesionDTO
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @Composable
 fun MainConductorScreen(navController: NavController, userId: Int) {
@@ -127,42 +131,78 @@ fun MainConductorScreen(navController: NavController, userId: Int) {
                 color = Color.Black
             )
             Spacer(modifier = Modifier.height(16.dp))
-            ProfileItem()
+            ProfileItem(onClick = { navController.navigate("profile/$userId") })
         }
     }
 }
 
 @Composable
 fun ActiveSessionCard(navController: NavController, userId: Int) {
+    val scope = rememberCoroutineScope()
+    var session by remember { mutableStateOf<SesionDTO?>(null) }
+    var loaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(userId) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.apiService.getSesionActiva(userId)
+                launch(Dispatchers.Main) {
+                    session = if (response.isSuccessful) response.body() else null
+                    loaded = true
+                }
+            } catch (_: Exception) {
+                launch(Dispatchers.Main) { loaded = true }
+            }
+        }
+    }
+
+    val active = session
+    val borderColor = if (active != null) Color(0xFF4CAF50) else Color(0xFFE0E0E0)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, Color(0xFF4CAF50), RoundedCornerShape(24.dp)),
+            .border(1.dp, borderColor, RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Text(text = "Sesión Activa", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "00:00:00",
-                    color = Color(0xFF4CAF50),
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Button(
-                    onClick = { navController.navigate("active_session/$userId") },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                    shape = RoundedCornerShape(12.dp)
+            if (active != null) {
+                Text(text = "Sesión Activa", color = Color(0xFF4CAF50), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Ver detalles", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Espacio #${active.numeroEspacio}",
+                        color = Color(0xFF4CAF50),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Button(
+                        onClick = { navController.navigate("active_session/$userId") },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Ver detalles", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
+                Text(
+                    text = "Zona #${active.zonaId} · ${active.numeroPlaca}",
+                    color = Color(0xFF4CAF50).copy(alpha = 0.7f),
+                    modifier = Modifier.padding(top = 8.dp),
+                    fontSize = 14.sp
+                )
+            } else {
+                Text(text = "Sesión Activa", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(
+                    text = if (!loaded) "Cargando..." else "No tienes una sesión activa",
+                    color = Color.Gray,
+                    modifier = Modifier.padding(top = 8.dp),
+                    fontSize = 14.sp
+                )
             }
-            Text(text = "Espacio #1234 - Zona Centro", color = Color(0xFF4CAF50).copy(alpha = 0.7f), modifier = Modifier.padding(top = 8.dp), fontSize = 14.sp)
         }
     }
 }
@@ -200,9 +240,11 @@ fun MenuCard(
 }
 
 @Composable
-fun ProfileItem() {
+fun ProfileItem(onClick: () -> Unit = {}) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F9FA))
     ) {

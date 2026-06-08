@@ -1,5 +1,6 @@
 package com.example.epark.views
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -21,33 +23,43 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.HistorialTarifaDTO
+import com.example.epark.models.ZonaDTO
 import com.example.epark.ui.theme.EParkTheme
-
-/**
- * Función para obtener las tarifas de las zonas.
- * Simula la consulta al backend.
- * Orden: [ID, Nombre, Sesiones Activas, Tarifa Actual, Historial de cambios]
- */
-fun getTarifasZonas(municipalityId: Int): List<List<Any>> {
-    println("Obteniendo tarifas para muni: $municipalityId")
-    return listOf(
-        listOf(1, "Zona centro", 12, 800, "15/04/2026: ₡700 → ₡800"),
-        listOf(2, "Zona Norte", 5, 600, "15/04/2026: ₡650 → ₡600")
-    )
-}
-
-/**
- * Función para actualizar la tarifa en el backend.
- */
-fun updateTarifaBackend(userId: Int, zoneId: Int, newRate: Int) {
-    // Esta función se conectará con el backend en el futuro.
-    println("Admin $userId actualizando zona $zoneId a tarifa ₡$newRate")
-}
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GestionTarifasAdminScreen(navController: NavController, userId: Int, municipalityId: Int) {
-    val zonesData = remember(municipalityId) { getTarifasZonas(municipalityId) }
+    val scope = rememberCoroutineScope()
+
+    var zonas by remember { mutableStateOf<List<ZonaDTO>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(municipalityId) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.apiService.getZonasPorMunicipalidad(municipalityId)
+                launch(Dispatchers.Main) {
+                    if (response.isSuccessful) {
+                        zonas = (response.body() ?: emptyList()).filter { it.activa != false }
+                    } else {
+                        errorMsg = "Error al cargar zonas"
+                    }
+                    isLoading = false
+                }
+            } catch (e: Exception) {
+                launch(Dispatchers.Main) {
+                    errorMsg = "Sin conexión al servidor"
+                    isLoading = false
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -68,7 +80,6 @@ fun GestionTarifasAdminScreen(navController: NavController, userId: Int, municip
                 .padding(innerPadding)
                 .background(Color(0xFFF8F9FA))
         ) {
-            // --- BANNER INFORMATIVO ---
             Surface(
                 color = Color(0xFFE3F2FD),
                 modifier = Modifier
@@ -96,20 +107,40 @@ fun GestionTarifasAdminScreen(navController: NavController, userId: Int, municip
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(zonesData) { zone ->
-                    TarifaManagementItem(
-                        userId = userId,
-                        zoneId = zone[0] as Int,
-                        name = zone[1] as String,
-                        activeSessions = zone[2] as Int,
-                        currentRate = zone[3] as Int,
-                        history = zone[4] as String
-                    )
+            when {
+                isLoading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+                errorMsg != null -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(errorMsg ?: "", color = Color.Red, modifier = Modifier.padding(24.dp))
+                }
+                zonas.isEmpty() -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("No hay zonas activas", modifier = Modifier.padding(24.dp))
+                }
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(zonas) { zona ->
+                        TarifaManagementItem(
+                            userId = userId,
+                            zoneId = zona.id,
+                            name = zona.nombre,
+                            activeSessions = 0,
+                            currentRate = (zona.precioPorHora ?: 0.0).toInt(),
+                            history = "Sin historial"
+                        )
+                    }
                 }
             }
         }
@@ -125,7 +156,24 @@ fun TarifaManagementItem(
     currentRate: Int,
     history: String
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var newRate by remember { mutableStateOf(currentRate.toString()) }
+    var isUpdating by remember { mutableStateOf(false) }
+    var historial by remember { mutableStateOf<List<HistorialTarifaDTO>>(emptyList()) }
+
+    fun loadHistorial() {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.apiService.getHistorialTarifa(zoneId)
+                launch(Dispatchers.Main) {
+                    if (response.isSuccessful) historial = response.body() ?: emptyList()
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    LaunchedEffect(zoneId) { loadHistorial() }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -135,12 +183,12 @@ fun TarifaManagementItem(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(text = name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text(text = "$activeSessions sesiones activas", color = Color.Gray, fontSize = 14.sp)
-            
+            Text(text = "-- sesiones activas", color = Color.Gray, fontSize = 14.sp)
+
             Spacer(modifier = Modifier.height(16.dp))
-            
+
             Text(text = "Tarifa actual / hora", color = Color.Gray, fontSize = 14.sp)
-            
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -157,25 +205,73 @@ fun TarifaManagementItem(
                         unfocusedBorderColor = Color(0xFFE0E0E0)
                     )
                 )
-                
+
                 Button(
-                    onClick = { 
-                        val rateInt = newRate.toIntOrNull() ?: 0
-                        if (rateInt > 0) {
-                            updateTarifaBackend(userId, zoneId, rateInt)
+                    onClick = {
+                        val rateVal = newRate.toDoubleOrNull() ?: 0.0
+                        if (rateVal <= 0) return@Button
+                        isUpdating = true
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                val response = RetrofitClient.apiService.actualizarTarifa(zoneId, rateVal)
+                                launch(Dispatchers.Main) {
+                                    isUpdating = false
+                                    if (response.isSuccessful) {
+                                        Toast.makeText(context, "Tarifa actualizada", Toast.LENGTH_SHORT).show()
+                                        loadHistorial()
+                                    } else {
+                                        Toast.makeText(context, "Error al actualizar tarifa", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                launch(Dispatchers.Main) {
+                                    isUpdating = false
+                                    Toast.makeText(context, "Sin conexión al servidor", Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B66FF))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B66FF)),
+                    enabled = !isUpdating
                 ) {
-                    Text("Actualizar", fontWeight = FontWeight.Bold)
+                    if (isUpdating) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp))
+                    } else {
+                        Text("Actualizar", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(16.dp))
-            
-            Text(text = "Historial cambios", color = Color.Gray, fontSize = 14.sp)
-            Text(text = history, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+
+            Text(text = "Historial de cambios", color = Color.Gray, fontSize = 14.sp)
+            Spacer(modifier = Modifier.height(4.dp))
+
+            if (historial.isEmpty()) {
+                Text(text = "Sin historial", fontSize = 14.sp, color = Color.LightGray)
+            } else {
+                historial.forEach { entry ->
+                    val fecha = entry.fechaCambio.take(10)
+                    val hora  = entry.fechaCambio.substring(11, 16).takeIf { entry.fechaCambio.length >= 16 } ?: ""
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "$fecha $hora",
+                            fontSize = 12.sp,
+                            color = Color.Gray
+                        )
+                        Text(
+                            text = "₡${String.format(Locale.getDefault(), "%.0f", entry.tarifaAnterior)} → ₡${String.format(Locale.getDefault(), "%.0f", entry.tarifaNueva)}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF3B66FF)
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -22,22 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.PagoDTO
+import com.example.epark.models.TarjetaDTO
 import com.example.epark.ui.theme.EParkTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-
-/**
- * Función para obtener los métodos de pago del usuario.
- * Simula la consulta al backend.
- * Orden: [ID, Tipo (Visa/Mastercard), Últimos 4 dígitos, Vencimiento]
- */
-fun getPaymentMethods(userId: Int): List<List<Any>> {
-    // Simulación de obtención de datos para el usuario específico
-    println("Consultando métodos de pago para el usuario: $userId")
-    return listOf(
-        listOf(1, "Visa", "4532", "12/27"),
-        listOf(2, "Mastercard", "8921", "09/26")
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,13 +35,38 @@ fun PaymentScreen(
     navController: NavController,
     userId: Int,
     amount: String,
-    description: String
+    description: String,
+    referenceType: String = "Sesion",
+    referenceId: Int = 0
 ) {
-    val paymentMethods = remember(userId) { getPaymentMethods(userId) }
-    var selectedMethodId by remember { mutableStateOf<Int?>(null) }
-    
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var cards by remember { mutableStateOf<List<TarjetaDTO>>(emptyList()) }
+    var isLoadingCards by remember { mutableStateOf(true) }
+    var selectedCard by remember { mutableStateOf<TarjetaDTO?>(null) }
+    var isPaying by remember { mutableStateOf(false) }
+
+    LaunchedEffect(userId) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.apiService.getTarjetasUsuario(userId)
+                launch(Dispatchers.Main) {
+                    if (response.isSuccessful) {
+                        cards = response.body() ?: emptyList()
+                    } else {
+                        snackbarHostState.showSnackbar("Error al cargar métodos de pago")
+                    }
+                    isLoadingCards = false
+                }
+            } catch (e: Exception) {
+                launch(Dispatchers.Main) {
+                    snackbarHostState.showSnackbar("Sin conexión al servidor")
+                    isLoadingCards = false
+                }
+            }
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -101,17 +116,17 @@ fun PaymentScreen(
                         fontSize = 16.sp,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
-                    
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Espacio", color = Color.Gray, fontSize = 14.sp)
+                        Text("Detalle", color = Color.Gray, fontSize = 14.sp)
                         Text(description, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                     }
-                    
+
                     HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = Color(0xFFEEEEEE))
-                    
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -130,75 +145,106 @@ fun PaymentScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // --- SELECCIÓN MÉTODO DE PAGO ---
             Text(
                 "Método de pago",
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
-            
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(paymentMethods) { method ->
-                    val id = method[0] as Int
-                    val type = method[1] as String
-                    val lastDigits = method[2] as String
-                    val expiry = method[3] as String
-                    val isSelected = selectedMethodId == id
-                    
-                    PaymentMethodItem(
-                        type = type,
-                        lastDigits = lastDigits,
-                        expiry = expiry,
-                        isSelected = isSelected,
-                        onSelect = { selectedMethodId = id }
-                    )
+
+            when {
+                isLoadingCards -> Box(
+                    modifier = Modifier.fillMaxWidth().height(80.dp),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+
+                cards.isEmpty() -> Text(
+                    "No tienes tarjetas registradas. Agrega una en tu perfil.",
+                    fontSize = 13.sp,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+
+                else -> LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(cards) { card ->
+                        CardSelectionItem(
+                            card = card,
+                            isSelected = selectedCard?.id == card.id,
+                            onSelect = { selectedCard = card }
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // --- BOTÓN CONFIRMAR ---
             Button(
                 onClick = {
-                    scope.launch {
-                        snackbarHostState.showSnackbar("Pago realizado con éxito")
-                        kotlinx.coroutines.delay(1500)
-                        navController.navigate("main_conductor/$userId") {
-                            popUpTo("main_conductor/$userId") { inclusive = true }
+                    val card = selectedCard ?: return@Button
+                    val monto = amount.toDoubleOrNull() ?: return@Button
+                    isPaying = true
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val pago = PagoDTO(
+                                usuarioConductorId = userId,
+                                tipoReferencia = referenceType,
+                                referenciaId = referenceId,
+                                monto = monto,
+                                metodoPago = "Credito"
+                            )
+                            val response = RetrofitClient.apiService.realizarPago(pago)
+                            launch(Dispatchers.Main) {
+                                isPaying = false
+                                if (response.isSuccessful) {
+                                    navController.navigate("main_conductor/$userId") {
+                                        popUpTo("main_conductor/$userId") { inclusive = true }
+                                    }
+                                } else {
+                                    snackbarHostState.showSnackbar("Error al procesar el pago")
+                                }
+                            }
+                        } catch (e: Exception) {
+                            launch(Dispatchers.Main) {
+                                isPaying = false
+                                snackbarHostState.showSnackbar("Sin conexión al servidor")
+                            }
                         }
                     }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(60.dp),
-                enabled = selectedMethodId != null,
+                enabled = selectedCard != null && !isPaying && cards.isNotEmpty(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B66FF)),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text(
-                    "Confirmar Pago de ₡$amount",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                if (isPaying) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(28.dp))
+                } else {
+                    Text(
+                        "Confirmar Pago de ₡$amount",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun PaymentMethodItem(
-    type: String,
-    lastDigits: String,
-    expiry: String,
-    isSelected: Boolean,
-    onSelect: () -> Unit
-) {
+fun CardSelectionItem(card: TarjetaDTO, isSelected: Boolean, onSelect: () -> Unit) {
     val borderColor = if (isSelected) Color(0xFF3B66FF) else Color(0xFFE0E0E0)
-    
+    val lastDigits = card.numero.takeLast(4)
+    val cardType = when {
+        card.numero.startsWith("4") -> "Visa"
+        card.numero.startsWith("5") -> "Mastercard"
+        else -> "Tarjeta"
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -217,24 +263,23 @@ fun PaymentMethodItem(
                     .background(Color(0xFFBBDEFB), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                // Se usa el icono Check ya que Wallet no está en la librería core
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
                     tint = Color(0xFF1976D2)
                 )
             }
-            
+
             Spacer(modifier = Modifier.width(16.dp))
-            
+
             Column {
                 Text(
-                    "$type terminada en $lastDigits",
+                    "$cardType terminada en $lastDigits",
                     fontWeight = FontWeight.Medium,
                     fontSize = 16.sp
                 )
                 Text(
-                    "Vence $expiry",
+                    "Vence ${card.fechaExpiracion}",
                     color = Color.Gray,
                     fontSize = 12.sp
                 )
@@ -250,8 +295,10 @@ fun PaymentScreenPreview() {
         PaymentScreen(
             navController = rememberNavController(),
             userId = 1,
-            amount = "1,120",
-            description = "#1234 - Zona centro"
+            amount = "1120",
+            description = "Espacio #1234",
+            referenceType = "Sesion",
+            referenceId = 1
         )
     }
 }

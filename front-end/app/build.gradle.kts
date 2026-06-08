@@ -57,7 +57,10 @@ dependencies {
     
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
-    
+
     // ESTA ES LA LIBRERÍA QUE FALTA Y PROVOCA LOS ERRORES EN LOCATIONHELPER
     implementation("com.google.android.gms:play-services-location:21.1.0")
+
+    // WorkManager: programa la notificación local de vencimiento de parqueo
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

@@ -17,18 +17,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.TarjetaDTO
 import com.example.epark.ui.theme.EParkTheme
 import com.example.epark.utils.ValidationHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var cardNumber by remember { mutableStateOf("") }
     var expiryDate by remember { mutableStateOf("") }
     var cvv by remember { mutableStateOf("") }
     var cardHolder by remember { mutableStateOf("") }
     var showError by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -52,10 +59,10 @@ fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Detalles de la Tarjeta", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            
+
             OutlinedTextField(
                 value = cardHolder,
-                onValueChange = { 
+                onValueChange = {
                     cardHolder = it
                     showError = false
                 },
@@ -68,7 +75,7 @@ fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
 
             OutlinedTextField(
                 value = cardNumber,
-                onValueChange = { 
+                onValueChange = {
                     if (it.length <= 8 && it.all { char -> char.isDigit() }) cardNumber = it
                     showError = false
                 },
@@ -78,11 +85,11 @@ fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
                 isError = showError && !ValidationHelper.esTarjetaValida(cardNumber),
                 singleLine = true
             )
-            
+
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
                     value = expiryDate,
-                    onValueChange = { 
+                    onValueChange = {
                         if (it.length <= 5) expiryDate = it
                         showError = false
                     },
@@ -94,7 +101,7 @@ fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
                 )
                 OutlinedTextField(
                     value = cvv,
-                    onValueChange = { 
+                    onValueChange = {
                         if (it.length <= 4 && it.all { char -> char.isDigit() }) cvv = it
                         showError = false
                     },
@@ -114,30 +121,56 @@ fun AddPaymentMethodScreen(navController: NavController, userId: Int) {
                     modifier = Modifier.padding(start = 4.dp)
                 )
             }
-            
+
             Spacer(modifier = Modifier.weight(1f))
-            
+
             Button(
-                onClick = { 
-                    if (ValidationHelper.esTarjetaValida(cardNumber) && 
-                        ValidationHelper.esFechaValida(expiryDate) && 
-                        ValidationHelper.esCvcValido(cvv) && 
-                        cardHolder.trim().isNotEmpty()) {
-                        
-                        // Aquí se llamaría al backend vía Retrofit
-                        println("Método de pago válido para usuario $userId")
-                        Toast.makeText(context, "Tarjeta vinculada con éxito", Toast.LENGTH_SHORT).show()
-                        navController.popBackStack()
-                    } else {
+                onClick = {
+                    val isValid = ValidationHelper.esTarjetaValida(cardNumber) &&
+                            ValidationHelper.esFechaValida(expiryDate) &&
+                            ValidationHelper.esCvcValido(cvv) &&
+                            cardHolder.trim().isNotEmpty()
+                    if (!isValid) {
                         showError = true
-                        Toast.makeText(context, "Datos de tarjeta inválidos", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    isSaving = true
+                    val tarjeta = TarjetaDTO(
+                        numero = cardNumber,
+                        fechaExpiracion = expiryDate,
+                        cvv = cvv,
+                        idUsuario = userId
+                    )
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val response = RetrofitClient.apiService.registrarTarjeta(tarjeta)
+                            launch(Dispatchers.Main) {
+                                isSaving = false
+                                if (response.isSuccessful) {
+                                    Toast.makeText(context, "Tarjeta vinculada con éxito", Toast.LENGTH_SHORT).show()
+                                    navController.popBackStack()
+                                } else {
+                                    Toast.makeText(context, "Error al vincular tarjeta", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        } catch (e: Exception) {
+                            launch(Dispatchers.Main) {
+                                isSaving = false
+                                Toast.makeText(context, "Sin conexión al servidor", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                 },
+                enabled = !isSaving,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B66FF))
             ) {
-                Text("Vincular Tarjeta", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (isSaving) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                } else {
+                    Text("Vincular Tarjeta", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

@@ -17,16 +17,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.VehiculoDTO
 import com.example.epark.ui.theme.EParkTheme
 import com.example.epark.utils.ValidationHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddVehicleScreen(navController: NavController, userId: Int) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var plate by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
     var showError by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
 
     val isPlateValid = ValidationHelper.esPlacaValida(plate)
 
@@ -52,10 +59,10 @@ fun AddVehicleScreen(navController: NavController, userId: Int) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Detalles del Vehículo", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            
+
             OutlinedTextField(
                 value = plate,
-                onValueChange = { 
+                onValueChange = {
                     plate = it.uppercase()
                     showError = false
                 },
@@ -70,10 +77,10 @@ fun AddVehicleScreen(navController: NavController, userId: Int) {
                     }
                 }
             )
-            
+
             OutlinedTextField(
                 value = model,
-                onValueChange = { 
+                onValueChange = {
                     model = it
                     showError = false
                 },
@@ -92,27 +99,52 @@ fun AddVehicleScreen(navController: NavController, userId: Int) {
                     modifier = Modifier.padding(start = 4.dp)
                 )
             }
-            
+
             Spacer(modifier = Modifier.weight(1f))
-            
+
             Button(
-                onClick = { 
-                    if (ValidationHelper.esPlacaValida(plate) && model.trim().isNotEmpty()) {
-                        // Aquí se llamaría al backend vía Retrofit
-                        println("Vehículo válido para usuario $userId: $plate, $model")
-                        Toast.makeText(context, "Vehículo registrado con éxito", Toast.LENGTH_SHORT).show()
-                        navController.popBackStack()
-                    } else {
+                onClick = {
+                    if (!ValidationHelper.esPlacaValida(plate) || model.trim().isEmpty()) {
                         showError = true
-                        Toast.makeText(context, "Por favor revisa los datos", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    isSaving = true
+                    val vehiculo = VehiculoDTO(
+                        numeroPlaca = plate.trim(),
+                        marca = model.trim(),
+                        modelo = model.trim(),
+                        idUsuario = userId
+                    )
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val response = RetrofitClient.apiService.registrarVehiculo(vehiculo)
+                            launch(Dispatchers.Main) {
+                                isSaving = false
+                                if (response.isSuccessful) {
+                                    Toast.makeText(context, "Vehículo registrado con éxito", Toast.LENGTH_SHORT).show()
+                                    navController.popBackStack()
+                                } else {
+                                    Toast.makeText(context, "Error al registrar vehículo", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        } catch (e: Exception) {
+                            launch(Dispatchers.Main) {
+                                isSaving = false
+                                Toast.makeText(context, "Sin conexión al servidor", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                 },
-                enabled = isPlateValid && model.trim().isNotEmpty(),
+                enabled = isPlateValid && model.trim().isNotEmpty() && !isSaving,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B66FF))
             ) {
-                Text("Confirmar y Guardar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (isSaving) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                } else {
+                    Text("Confirmar y Guardar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

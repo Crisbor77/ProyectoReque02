@@ -9,8 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,31 +20,47 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.SesionHistorialDTO
 import com.example.epark.ui.theme.EParkTheme
 import com.example.epark.utils.PdfHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.util.Locale
-
-/**
- * Función para obtener el historial de parqueos del usuario.
- * Simula la consulta al backend.
- * Orden: [ID, Zona, Municipalidad, Espacio, Fecha, Hora, Monto]
- */
-fun getHistoryData(userId: Int): List<List<Any>> {
-    return listOf(
-        listOf(1, "Zona centro", "Cartago", "#1234", "2026-04-25", "14:30", "1600"),
-        listOf(2, "Zona centro", "San Jose", "#4321", "2026-04-20", "14:30", "2000"),
-        listOf(3, "Zona Norte", "Cartago", "#0005", "2026-04-10", "11:20", "1400")
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(navController: NavController, userId: Int) {
     val context = LocalContext.current
-    val history = remember(userId) { getHistoryData(userId) }
-    
+    val scope = rememberCoroutineScope()
+
+    var history by remember { mutableStateOf<List<SesionHistorialDTO>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(userId) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.apiService.getHistorialSesiones(userId)
+                launch(Dispatchers.Main) {
+                    if (response.isSuccessful) {
+                        history = response.body() ?: emptyList()
+                    } else {
+                        errorMsg = "Error al cargar el historial"
+                    }
+                    isLoading = false
+                }
+            } catch (e: Exception) {
+                launch(Dispatchers.Main) {
+                    errorMsg = "Sin conexión al servidor"
+                    isLoading = false
+                }
+            }
+        }
+    }
+
     val totalSessions = history.size
-    val totalPaid = history.sumOf { (it[6] as String).toInt() }
+    val totalPaid = history.sumOf { it.total }
     val totalTime = "${totalSessions * 2}h"
 
     Scaffold(
@@ -97,52 +112,69 @@ fun HistoryScreen(navController: NavController, userId: Int) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     SummaryColumn(label = "Sesiones", value = totalSessions.toString())
-                    SummaryColumn(label = "Total Pagado", value = "₡${String.format(Locale.getDefault(), "%,d", totalPaid)}", highlight = true)
+                    SummaryColumn(
+                        label = "Total Pagado",
+                        value = "₡${String.format(Locale.getDefault(), "%,.0f", totalPaid)}",
+                        highlight = true
+                    )
                     SummaryColumn(label = "Total Tiempo", value = totalTime)
                 }
             }
 
-            // --- LISTA DE HISTORIAL ---
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                items(history) { session ->
-                    val id = session[0] as Int
-                    val zone = session[1] as String
-                    val municipality = session[2] as String
-                    val space = session[3] as String
-                    val date = session[4] as String
-                    val time = session[5] as String
-                    val amount = session[6] as String
+            when {
+                isLoading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
 
-                    HistoryItem(
-                        zone = zone,
-                        municipality = municipality,
-                        space = space,
-                        date = date,
-                        time = time,
-                        amount = amount,
-                        onDownloadPdf = { 
-                            val datosPdf = listOf(
-                                "Zona: $zone",
-                                "Municipalidad: $municipality",
-                                "Espacio: $space",
-                                "Fecha: $date",
-                                "Hora: $time",
-                                "Monto: ₡$amount"
-                            )
-                            val uri = PdfHelper.generateAndSavePdf(context, "Recibo_Parqueo_$id", datosPdf)
-                            if (uri != null) {
-                                Toast.makeText(context, "PDF generado en Descargas", Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(context, "Error al generar PDF", Toast.LENGTH_SHORT).show()
+                errorMsg != null -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { Text(errorMsg ?: "", color = Color.Red, modifier = Modifier.padding(24.dp)) }
+
+                history.isEmpty() -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { Text("No tienes sesiones anteriores", color = Color.Gray) }
+
+                else -> LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    items(history) { session ->
+                        HistoryItem(
+                            zone = session.zona,
+                            municipality = session.municipalidad ?: "",
+                            space = session.espacio ?: "",
+                            date = session.fecha,
+                            time = session.tiempo,
+                            amount = String.format("%.0f", session.total),
+                            onDownloadPdf = {
+                                val datosPdf = listOf(
+                                    "Zona: ${session.zona}",
+                                    "Municipalidad: ${session.municipalidad ?: ""}",
+                                    "Espacio: ${session.espacio ?: ""}",
+                                    "Placa: ${session.placa}",
+                                    "Fecha: ${session.fecha}",
+                                    "Tiempo: ${session.tiempo}",
+                                    "Monto: ₡${String.format("%.0f", session.total)}"
+                                )
+                                val uri = PdfHelper.generateAndSavePdf(
+                                    context,
+                                    "Recibo_Parqueo_${session.id}",
+                                    datosPdf
+                                )
+                                if (uri != null) {
+                                    Toast.makeText(context, "PDF generado en Descargas", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, "Error al generar PDF", Toast.LENGTH_SHORT).show()
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }

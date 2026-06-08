@@ -15,11 +15,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.epark.ui.theme.EParkTheme
+import com.example.epark.utils.NotificationHelper
 import com.example.epark.views.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Crear el canal de notificaciones de vencimiento de parqueo
+        NotificationHelper.createChannel(this)
         enableEdgeToEdge()
         setContent {
             EParkTheme {
@@ -112,21 +115,27 @@ fun AppNavigation(modifier: Modifier = Modifier) {
 
         // Nueva ruta para realizar pago (Genérica para sesiones y multas)
         composable(
-            route = "payment/{userId}/{amount}/{description}",
+            route = "payment/{userId}/{amount}/{description}/{referenceType}/{referenceId}",
             arguments = listOf(
                 navArgument("userId") { type = NavType.IntType },
                 navArgument("amount") { type = NavType.StringType },
-                navArgument("description") { type = NavType.StringType }
+                navArgument("description") { type = NavType.StringType },
+                navArgument("referenceType") { type = NavType.StringType },
+                navArgument("referenceId") { type = NavType.IntType }
             )
         ) { backStackEntry ->
             val userId = backStackEntry.arguments?.getInt("userId") ?: -1
             val amount = backStackEntry.arguments?.getString("amount") ?: "0"
             val description = backStackEntry.arguments?.getString("description") ?: ""
+            val referenceType = backStackEntry.arguments?.getString("referenceType") ?: "Sesion"
+            val referenceId = backStackEntry.arguments?.getInt("referenceId") ?: 0
             PaymentScreen(
                 navController = navController,
                 userId = userId,
                 amount = amount,
-                description = description
+                description = description,
+                referenceType = referenceType,
+                referenceId = referenceId
             )
         }
 

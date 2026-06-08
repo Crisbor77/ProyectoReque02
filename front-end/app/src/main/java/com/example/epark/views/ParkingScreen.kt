@@ -1,5 +1,10 @@
 package com.example.epark.views
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,30 +22,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.SesionDTO
+import com.example.epark.models.VehiculoDTO
 import com.example.epark.ui.theme.EParkTheme
+import com.example.epark.utils.NotificationHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-
-/**
- * Funciones de simulación para obtener datos.
- */
-fun getMunicipalityName(id: Int): String = "San José"
-
-fun getZoneDetails(id: Int): Pair<String, Int> = "Zona Centro" to 800
-
-fun getUserVehiclesMock(userId: Int): List<List<Any>> {
-    // Simulación: [[id, placa, modelo]]
-    return listOf(
-        listOf(1, "ABC-123", "Toyota Corolla"),
-        listOf(2, "XYZ-789", "Honda Civic")
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,15 +47,69 @@ fun ParkingScreen(
     municipalityId: Int,
     zoneId: Int
 ) {
-    val municipalityName = remember { getMunicipalityName(municipalityId) }
-    val (zoneName, price) = remember { getZoneDetails(zoneId) }
-    val vehicles = remember { getUserVehiclesMock(userId) }
-
-    var spaceNumber by remember { mutableStateOf("") }
-    var selectedVehicleId by remember { mutableStateOf<Int?>(null) }
-    
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    var vehicles by remember { mutableStateOf<List<VehiculoDTO>>(emptyList()) }
+    var isLoadingVehicles by remember { mutableStateOf(true) }
+    var spaceNumber by remember { mutableStateOf("") }
+    var selectedVehicle by remember { mutableStateOf<VehiculoDTO?>(null) }
+    var selectedDuration by remember { mutableStateOf(2) } // duración en horas, default 2h
+    var isStarting by remember { mutableStateOf(false) }
+
+    // Cargar zona y vehículos al iniciar
+    var zoneName by remember { mutableStateOf("Zona seleccionada") }
+    var price by remember { mutableStateOf(0) }
+
+    // Permiso de notificaciones (Android 13+) para el aviso de vencimiento
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* el usuario decide; si lo niega simplemente no verá el aviso */ }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    LaunchedEffect(zoneId, userId) {
+        // Cargar detalles de zona
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.apiService.getZonasPorMunicipalidad(municipalityId)
+                if (response.isSuccessful) {
+                    val zona = response.body()?.find { it.id == zoneId }
+                    if (zona != null) {
+                        zoneName = zona.nombre
+                        price = (zona.precioPorHora ?: 0.0).toInt()
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+        // Cargar vehículos del conductor
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.apiService.getVehiculos(userId)
+                if (response.isSuccessful) {
+                    vehicles = response.body() ?: emptyList()
+                } else {
+                    scope.launch(Dispatchers.Main) {
+                        snackbarHostState.showSnackbar("Error al cargar vehículos")
+                    }
+                }
+            } catch (e: Exception) {
+                scope.launch(Dispatchers.Main) {
+                    snackbarHostState.showSnackbar("Sin conexión al servidor")
+                }
+            } finally {
+                isLoadingVehicles = false
+            }
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -112,7 +163,6 @@ fun ParkingScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Alerta Informativa
             Surface(
                 color = Color(0xFFE3F2FD),
                 shape = RoundedCornerShape(12.dp),
@@ -140,11 +190,10 @@ fun ParkingScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Entrada de Número de Espacio
             Text("Número de espacio", fontSize = 14.sp, fontWeight = FontWeight.Medium)
             OutlinedTextField(
                 value = spaceNumber,
-                onValueChange = { if (it.length <= 4) spaceNumber = it },
+                onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) spaceNumber = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
@@ -160,51 +209,121 @@ fun ParkingScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Selección de Vehículo
+            Text("Duración estimada", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(
+                "Te avisaremos 10 minutos antes de que se cumpla",
+                fontSize = 11.sp,
+                color = Color.Gray
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1, 2, 3, 4).forEach { hours ->
+                    val isSelected = selectedDuration == hours
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { selectedDuration = hours },
+                        label = { Text("${hours}h") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFF3B66FF),
+                            selectedLabelColor = Color.White
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
             Text("Selecciona tu vehículo", fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Spacer(modifier = Modifier.height(8.dp))
-            
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(vehicles) { vehicle ->
-                    val id = vehicle[0] as Int
-                    val plate = vehicle[1] as String
-                    val model = vehicle[2] as String
-                    val isSelected = selectedVehicleId == id
-                    
-                    VehicleSelectionItem(
-                        plate = plate,
-                        model = model,
-                        isSelected = isSelected,
-                        onSelect = { selectedVehicleId = id }
-                    )
+
+            if (isLoadingVehicles) {
+                Box(modifier = Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else if (vehicles.isEmpty()) {
+                Text(
+                    "No tienes vehículos registrados. Agrega uno en tu perfil.",
+                    fontSize = 13.sp,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(vehicles) { vehicle ->
+                        val isSelected = selectedVehicle?.numeroPlaca == vehicle.numeroPlaca
+                        VehicleSelectionItem(
+                            plate = vehicle.numeroPlaca,
+                            model = "${vehicle.marca} ${vehicle.modelo}",
+                            isSelected = isSelected,
+                            onSelect = { selectedVehicle = vehicle }
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Botón Iniciar Parqueo
             Button(
                 onClick = {
-                    scope.launch {
-                        snackbarHostState.showSnackbar("Parqueo iniciado correctamente")
-                        // Simulación de delay antes de navegar
-                        kotlinx.coroutines.delay(1500)
-                        navController.navigate("main_conductor/$userId") {
-                            popUpTo("main_conductor/$userId") { inclusive = true }
+                    val vehicle = selectedVehicle ?: return@Button
+                    val spaceInt = spaceNumber.toIntOrNull() ?: return@Button
+                    isStarting = true
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val sesion = SesionDTO(
+                                numeroEspacio = spaceInt,
+                                numeroPlaca = vehicle.numeroPlaca,
+                                usuarioConductorId = userId,
+                                zonaId = zoneId
+                            )
+                            val response = RetrofitClient.apiService.iniciarSesion(sesion)
+                            launch(Dispatchers.Main) {
+                                if (response.isSuccessful) {
+                                    // Confirmación instantánea de que la sesión quedó activa
+                                    NotificationHelper.showSessionStartedNotification(
+                                        context = context,
+                                        spaceNumber = spaceInt.toString(),
+                                        zoneName = zoneName
+                                    )
+                                    // Programar el aviso local 10 min antes del vencimiento elegido
+                                    NotificationHelper.scheduleExpiryNotification(
+                                        context = context,
+                                        userId = userId,
+                                        durationHours = selectedDuration,
+                                        zoneName = zoneName,
+                                        spaceNumber = spaceInt.toString()
+                                    )
+                                    navController.navigate("active_session/$userId") {
+                                        popUpTo("main_conductor/$userId") { inclusive = false }
+                                    }
+                                } else {
+                                    isStarting = false
+                                    snackbarHostState.showSnackbar("Error al iniciar sesión de parqueo")
+                                }
+                            }
+                        } catch (e: Exception) {
+                            launch(Dispatchers.Main) {
+                                isStarting = false
+                                snackbarHostState.showSnackbar("Sin conexión al servidor")
+                            }
                         }
                     }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                enabled = spaceNumber.length == 4 && selectedVehicleId != null,
+                enabled = spaceNumber.length == 4 && selectedVehicle != null && !isStarting,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B66FF)),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Iniciar Parqueo", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (isStarting) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                } else {
+                    Text("Iniciar Parqueo", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
@@ -214,7 +333,7 @@ fun ParkingScreen(
 fun VehicleSelectionItem(plate: String, model: String, isSelected: Boolean, onSelect: () -> Unit) {
     val borderColor = if (isSelected) Color(0xFF3B66FF) else Color(0xFFE0E0E0)
     val checkColor = if (isSelected) Color(0xFF3B66FF) else Color(0xFFE0E0E0)
-    
+
     Card(
         modifier = Modifier
             .fillMaxWidth()

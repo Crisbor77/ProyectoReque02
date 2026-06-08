@@ -19,10 +19,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.example.epark.api.RetrofitClient
 import com.example.epark.models.ConductorLoginDTO
+import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -33,6 +35,7 @@ fun LogInScreen(navController: NavController) {
     var password by remember { mutableStateOf("") }
     var showIdError by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     if (showIdError) {
@@ -109,12 +112,29 @@ fun LogInScreen(navController: NavController) {
                                     val response = RetrofitClient.apiService.login(request)
 
                                     if (response.isSuccessful) {
-                                        val conductorLogueado = response.body()
-                                        Log.d("API_DEBUG", "Login exitoso. Usuario: $conductorLogueado")
+                                        val usuario = response.body()
+                                        Log.d("API_DEBUG", "Login exitoso. Usuario: $usuario")
 
-                                        // Si es éxito, navegamos en el hilo principal
+                                        val userId = usuario?.id ?: 0
+                                        val rol = usuario?.rol ?: "Conductor"
+                                        val token = usuario?.token
+
+                                        // Guardar userId y token para toda la sesión
+                                        val prefs = context.getSharedPreferences("epark", Context.MODE_PRIVATE)
+                                        prefs.edit()
+                                            .putInt("userId", userId)
+                                            .putString("token", token)
+                                            .apply()
+
+                                        // Registrar el token en el cliente HTTP para futuras peticiones
+                                        RetrofitClient.setToken(token)
+
                                         launch(Dispatchers.Main) {
-                                            navController.navigate("main_conductor/1")
+                                            if (rol == "Administrador") {
+                                                navController.navigate("main_admin/$userId")
+                                            } else {
+                                                navController.navigate("main_conductor/$userId")
+                                            }
                                         }
                                     } else {
                                         // Si el servidor responde pero hay error (ej. 401 Unauthorized)

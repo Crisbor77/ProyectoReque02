@@ -9,8 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,30 +19,46 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.epark.api.RetrofitClient
+import com.example.epark.models.MultaDTO
 import com.example.epark.ui.theme.EParkTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale
 
-/**
- * Función para obtener las multas del usuario.
- * Simula la consulta al backend devolviendo una lista de listas.
- * Orden: [ID, Espacio, Zona, Municipalidad, Fecha, Hora, Monto]
- */
-fun getFinesData(userId: Int): List<List<Any>> {
-    // Simulación de datos
-    return listOf(
-        listOf(1, "#1234", "Zona centro", "San José", "2026-04-25", "14:30", "5000"),
-        listOf(2, "#5678", "Zona centro", "San José", "2026-04-20", "10:35", "5000")
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FinesScreen(navController: NavController, userId: Int) {
-    val fines = remember(userId) { getFinesData(userId) }
-    
-    val totalPending = fines.sumOf { (it[6] as String).toInt() }
+    val scope = rememberCoroutineScope()
+
+    var fines by remember { mutableStateOf<List<MultaDTO>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(userId) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val response = RetrofitClient.apiService.getMultas(userId)
+                launch(Dispatchers.Main) {
+                    if (response.isSuccessful) {
+                        fines = response.body() ?: emptyList()
+                    } else {
+                        errorMsg = "Error al cargar multas"
+                    }
+                    isLoading = false
+                }
+            } catch (e: Exception) {
+                launch(Dispatchers.Main) {
+                    errorMsg = "Sin conexión al servidor"
+                    isLoading = false
+                }
+            }
+        }
+    }
+
+    val totalPending = fines.sumOf { it.monto }
 
     Scaffold(
         topBar = {
@@ -78,32 +93,50 @@ fun FinesScreen(navController: NavController, userId: Int) {
                 .background(Color.White)
                 .padding(24.dp)
         ) {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                items(fines) { fine ->
-                    val id = fine[0] as Int
-                    val space = fine[1] as String
-                    val zone = fine[2] as String
-                    val municipality = fine[3] as String
-                    val date = fine[4] as String
-                    val time = fine[5] as String
-                    val amount = fine[6] as String
-                    
-                    FineItem(
-                        id = id,
-                        space = space,
-                        zone = zone,
-                        municipality = municipality,
-                        date = date,
-                        time = time,
-                        amount = amount,
-                        onPayClick = {
-                            val description = URLEncoder.encode("Infracción $id en $space - $zone ($municipality)", StandardCharsets.UTF_8.toString())
-                            navController.navigate("payment/$userId/$amount/$description")
-                        }
-                    )
+            when {
+                isLoading -> Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+
+                errorMsg != null -> Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) { Text(errorMsg ?: "", color = Color.Red) }
+
+                fines.isEmpty() -> Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) { Text("No tienes multas pendientes", color = Color.Gray) }
+
+                else -> LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    items(fines) { fine ->
+                        val fechaHora = fine.fechaHora ?: ""
+                        val date = if (fechaHora.length >= 10) fechaHora.substring(0, 10) else fechaHora
+                        val time = if (fechaHora.length >= 16) fechaHora.substring(11, 16) else ""
+                        val montoStr = String.format("%.0f", fine.monto)
+
+                        FineItem(
+                            id = fine.multaId ?: 0,
+                            space = "#${fine.numeroEspacio ?: "-"}",
+                            zone = "Placa: ${fine.numeroPlaca ?: "-"}",
+                            municipality = fine.estado ?: "Pendiente",
+                            date = date,
+                            time = time,
+                            amount = montoStr,
+                            onPayClick = {
+                                val multaId = fine.multaId ?: return@FineItem
+                                val description = URLEncoder.encode(
+                                    "Multa #$multaId - Espacio #${fine.numeroEspacio}",
+                                    StandardCharsets.UTF_8.toString()
+                                )
+                                navController.navigate("payment/$userId/$montoStr/$description/Multa/$multaId")
+                            }
+                        )
+                    }
                 }
             }
 
@@ -125,22 +158,11 @@ fun FinesScreen(navController: NavController, userId: Int) {
                     Column {
                         Text("Total pendiente", color = Color.Gray, fontSize = 14.sp)
                         Text(
-                            "₡${String.format(Locale.getDefault(), "%,d", totalPending)}",
+                            "₡${String.format(Locale.getDefault(), "%,.0f", totalPending)}",
                             color = Color(0xFFFF2E2E),
                             fontWeight = FontWeight.Bold,
                             fontSize = 24.sp
                         )
-                    }
-                    Button(
-                        onClick = {
-                            val amountStr = totalPending.toString()
-                            val description = URLEncoder.encode("Pago total de multas", StandardCharsets.UTF_8.toString())
-                            navController.navigate("payment/$userId/$amountStr/$description")
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF2E2E)),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("Pagar todo", fontWeight = FontWeight.Bold)
                     }
                 }
             }
